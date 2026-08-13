@@ -1,8 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { isAuthConfigured } from "@/lib/supabase/config";
+import { isPrivatePath } from "@/lib/routes";
 import { discardLegacyStorage, setUser as setWatchedUser } from "@/lib/watched";
 import { setUser as setWatchlistUser } from "@/lib/watchlist";
 import { validateEmail, validatePassword, validateUsername } from "@/lib/auth-rules";
@@ -73,6 +75,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [mode, setMode] = useState<AuthMode | null>(null);
 
+  // L'écoute de session ne s'abonne qu'une fois ; la page courante, elle,
+  // change à chaque navigation. Elle est donc lue dans une ref au moment où
+  // l'événement arrive, plutôt que mise en dépendance de l'effet.
+  const router = useRouter();
+  const pathname = usePathname();
+  const location = useRef({ router, pathname });
+  useEffect(() => {
+    location.current = { router, pathname };
+  }, [router, pathname]);
+
   useEffect(() => {
     // La progression de la version sans compte n'est pas reprise.
     discardLegacyStorage();
@@ -116,6 +128,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAccount(next);
       attach(next?.id ?? null);
       setReady(true);
+
+      // Plus de session alors qu'on est sur une route privée : déconnexion
+      // explicite, jeton expiré ou session révoquée ailleurs. Le middleware ne
+      // peut rien ici — il ne s'exécute qu'à la requête suivante — donc c'est
+      // au client de sortir, sans quoi la page reste affichée et vide.
+      // `replace` et non `push` : le retour arrière ne doit pas y ramener.
+      if (!next && isPrivatePath(location.current.pathname)) {
+        location.current.router.replace("/");
+      }
     });
 
     return () => {
@@ -232,6 +253,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAccount(null);
     setWatchedUser(null, null);
     setWatchlistUser(null, null);
+    // `onAuthStateChange` s'en charge aussi, mais on ne fait pas dépendre la
+    // sortie d'une route privée d'un événement : la répétition est sans effet.
+    if (isPrivatePath(location.current.pathname)) location.current.router.replace("/");
   }, []);
 
   /**

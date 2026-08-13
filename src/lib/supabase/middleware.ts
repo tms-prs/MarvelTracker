@@ -1,9 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isAuthConfigured } from "./config";
-
-/** Routes réservées aux comptes. Tout le reste du site est public. */
-const PRIVATE_PREFIXES = ["/profil"];
+import { isPrivatePath } from "@/lib/routes";
 
 /**
  * Rafraîchit la session à chaque navigation et referme les routes privées.
@@ -41,12 +39,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isPrivate = PRIVATE_PREFIXES.some(
-    (prefix) =>
-      request.nextUrl.pathname === prefix || request.nextUrl.pathname.startsWith(`${prefix}/`),
-  );
-
-  if (isPrivate && !user) {
+  if (isPrivatePath(request.nextUrl.pathname) && !user) {
     const home = request.nextUrl.clone();
     home.pathname = "/";
     home.search = "";
