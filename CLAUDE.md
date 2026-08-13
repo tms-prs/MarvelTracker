@@ -52,11 +52,11 @@ not a comic-book pastiche.
 
 Pages: `/` (masthead + modular grid), `/ordre` (the horizontal line, plus a detailed list view),
 `/heros` (filterable index), `/heros/[slug]` (per-character page in an inverted palette),
-`/ma-liste` (personal progress — the only private route).
+`/profil` (avatar, four stats, three poster strips — the only private route).
 
 ### Two hand-curated datasets drive everything
 
-`src/data/catalog.ts` (57 films/series) and `src/data/heroes.ts` (36 characters) are the source of
+`src/data/catalog.ts` (58 films/series) and `src/data/heroes.ts` (37 characters) are the source of
 truth. Pages, static params and stats are all derived from them — adding an entry to either file is
 usually the whole feature.
 
@@ -69,7 +69,7 @@ usually the whole feature.
 - `Hero.signature` names the work whose TMDB backdrop illustrates that hero (there are no character
   images in TMDB, so a signature film stands in). It still drives the banner on `/heros/[slug]`.
 - `Hero.still` carries the character's own photo: a raw TMDB image path (`"/abc.jpg"`), not a work id,
-  so a hero can borrow a frame from any film. All 36 are filled, each unique, each showing that hero
+  so a hero can borrow a frame from any film. All are filled, each unique, each showing that hero
   alone — the point of the field. `Hero.stillPosition` is an `object-position` for the handful whose
   subject is off-centre. `heroStillUrl()` in `src/lib/media.ts` resolves still → signature backdrop →
   `null` (the drawn emblem), and feeds both `HeroCard` and the `/heros/[slug]` banner.
@@ -85,7 +85,7 @@ usually the whole feature.
 ### TMDB media is build-time, not runtime
 
 `npm run data` writes `src/data/media.generated.json`, which is committed and imported statically by
-`src/lib/media.ts`. It currently holds all 57 works (posters, backdrops, French synopses, runtimes,
+`src/lib/media.ts`. It currently holds all 58 works (posters, backdrops, French synopses, runtimes,
 ratings) — rerun the script after adding a catalog entry, since a missing entry silently degrades to
 the fallback instead of erroring.
 
@@ -103,13 +103,19 @@ as a single-line object literal or the script will skip it.
 ### Accounts
 
 Supabase Auth (e-mail + password) holds the accounts; `supabase/schema.sql` is the whole backend and
-is meant to be pasted into the project's SQL editor. Two tables, both under RLS: `profiles` (the
-unique pseudonym, created by an `on auth.users` trigger from the signUp metadata) and `watched`
-(`user_id` + `work_id`). **RLS is the actual privacy guarantee**, not the client code — the anon key
-ships to the browser by design. Never add the `service_role` key to this project.
+is meant to be pasted into the project's SQL editor — it is idempotent, so re-run the whole file
+after any change to it. Three tables, all under RLS: `profiles` (the unique pseudonym, created by an
+`on auth.users` trigger from the signUp metadata), `watched` and `watchlist` (both `user_id` +
+`work_id`). **RLS is the actual privacy guarantee**, not the client code — the anon key ships to the
+browser by design. Never add the `service_role` key to this project.
 
 `work_id` has no foreign key on purpose: the catalog lives in `src/data/catalog.ts`, so adding a work
 never needs a migration.
+
+Display name and avatar live in the account's **user metadata**, not in `profiles`: they come back
+with the session, so showing them costs no query. `profiles` exists solely to enforce pseudonym
+uniqueness. The avatar is a hero slug (`avatar_hero`) — no file is hosted anywhere, and adding photo
+upload later means Supabase Storage, not a schema change.
 
 Auth runs entirely in the browser (`src/components/auth-provider.tsx` over
 `src/lib/supabase/client.ts`), which is what keeps every content page statically generated — reading
@@ -121,6 +127,12 @@ The private route is closed server-side in `src/middleware.ts`, which also refre
 on every navigation (it expires hourly; without the refresh the list empties itself). It redirects to
 `/?connexion=requise`, which the provider turns into an open sign-in dialog.
 
+The middleware only runs **on a request**, so it cannot react to a session ending while the user is
+already standing on a private page — signing out from `/profil` left the page rendered and empty
+until the next load. `AuthProvider` therefore leaves the route itself whenever the session drops,
+using `router.replace("/")` so Back cannot return to the dead page. Both sides ask the same
+`isPrivatePath()` in `src/lib/routes.ts` — add a private route there, never in one of them alone.
+
 `AuthDialog` is mounted by the layout *beside* `AuthProvider`, not inside it — it consumes `useAuth`,
 so importing it from the provider would create a module cycle.
 
@@ -128,17 +140,31 @@ Password and pseudonym rules live in `src/lib/auth-rules.ts` for the form's sake
 bind are the `profiles_username_format` CHECK plus the unique index, and the project's own
 « Password Requirements » settings. Change one, change the other.
 
-### Watch state
+### Watch state — two stores, deliberately separate
 
-`src/lib/watchlist.ts` is a module-level external store over the `watched` table, consumed through
-`useSyncExternalStore` in `src/hooks/use-watchlist.ts`. `AuthProvider` calls `setUser()` on every auth
-change, which reloads or empties it. Writes are optimistic and a failure triggers a full reload rather
-than a rollback, so the screen can never drift from the table.
+Two module-level external stores, same shape, both consumed through `useSyncExternalStore`:
+
+| Module | Hook | Table | Question it answers |
+| --- | --- | --- | --- |
+| `src/lib/watched.ts` | `useWatched()` | `watched` | have I already seen it? |
+| `src/lib/watchlist.ts` | `useWatchlist()` | `watchlist` | do I want to watch it later? |
+
+Do not conflate them — an earlier version called the *watched* store "watchlist", which is exactly the
+trap this split exists to remove. A work may sit in both tables; `/profil` ranks it as seen first, so
+un-ticking it returns it to the Watchlist instead of losing the bookmark.
+
+`AuthProvider` calls both `setUser()` functions on every auth change, which reloads or empties them.
+Writes are optimistic and a failure triggers a full reload rather than a rollback, so the screen can
+never drift from the table.
 
 Nothing is stored in `localStorage` any more — the pre-account key is deleted on first load and was
 deliberately not migrated. A signed-out visitor therefore sees every box unchecked, and clicking one
 opens the sign-in dialog instead of toggling (`WatchToggle`, and the same guard in `HeroProgress`,
-`OrderExplorer` and `MyListCta`). Keep new watch actions behind that guard.
+`OrderExplorer` and `ProfileCta`). Keep new watch actions behind that guard.
+
+The Watchlist bookmark is reachable **only from `/profil`**, on the "À voir" and "Watchlist" strips —
+a deliberate scope limit, not an oversight. Widening it means adding the guard everywhere the toggle
+would appear.
 
 `getServerSnapshot()` returns an empty map and `getServerReady()` returns false on purpose. Components
 must gate rendered counts and checked states on the hook's `ready` flag, otherwise server HTML and
@@ -155,14 +181,21 @@ The non-negotiables, all enforced in `src/app/globals.css`:
 
 - Light ground `#f3f2f2`, ink `#201e1d`, **one** accent `#ec3013` used sparingly. Both roles carry a
   100–900 ramp; tinted fills come from 100–300, text on those fills from 700–900.
+  The single exception is `--bookmark` (`#ffc244`, exposed as `bg-bookmark`), which colours the
+  watchlist toggle and **nothing else** — the red already means "seen", so a work sitting in both
+  states needed a second colour to stay readable on one poster. It always takes ink on top, never
+  ground: white on that yellow fails contrast. Do not spend it on anything but that toggle.
 - **Zero corner radius anywhere.** The `--radius-*` scale is 0 so a stray `rounded-md` is harmless,
   but never write one, and never use `rounded-full`.
 - Sections are separated by **2px** rules (`border-divider`), never by whitespace or hairlines.
-- Everything is **flush left**, including button labels and hero copy. Nothing is centered.
+- Everything is **flush left**, including button labels and hero copy. Nothing is centered — the one
+  sanctioned exception is the `/profil` banner, where the avatar and pseudonym are centred on the
+  owner's explicit instruction. Do not treat it as a precedent.
 - Archivo only (`--font-archivo`, loaded in `layout.tsx`), 800 for headings, 400 for body.
 - Every content photograph goes through `print-bw` (grayscale). Interactive cards use
   `print-bw-hover` + `group-hover:filter-none` so colour returns on hover — the one deliberate
-  departure from the mockup, which is grayscale throughout.
+  departure from the mockup, which is grayscale throughout. The `/profil` avatar is the single
+  photograph exempt from the filter, on the owner's instruction: it is an identity, not content.
 
 Type comes from the display utilities (`masthead`, `display-1/2/3`, `stat-num`, `kicker`), not from
 hand-rolled `clamp()`. Their **caps sit below the mockup's on purpose**: the mockup was composed at
@@ -186,7 +219,8 @@ Motion comes from `animate-rise` (460ms) and `animate-wipe` (700ms), both on the
 Shared primitives live in `src/components/ui.tsx` (`Kicker`, `SectionHead`, `Tag`, `Btn`/`BtnLink`,
 `Seg`, `SearchField`, `StatCell`, `Meter`, `Rule`) and `src/components/page-header.tsx`. None of them
 use hooks, so they work in server and client components alike. Build with these rather than inventing
-a parallel set.
+a parallel set — but keep that constraint: `ModeSwitch` in `order-explorer.tsx` duplicates `Seg`'s
+markup precisely because its hover tooltip needs state, which `Seg` may not have.
 
 ### Layout: full-bleed by default
 
@@ -195,6 +229,17 @@ gutter (`px-5 sm:px-10`); modular grids draw their cell walls with `border-r-2` 
 `<Container>` (`src/components/container.tsx`) is for the few blocks that need a reading width —
 `narrow` / `default` / `wide`, plus `flush` which only applies the gutter. Do not add a max-width
 back onto `main`, and do not fake full-bleed with negative margins.
+
+`--header-h` (globals.css) is the nav bar's height, applied as its `min-h`. A sticky toolbar anchors
+to it with `md:sticky md:top-[var(--header-h)]` — never hard-code the offset, and never make one
+sticky below `md`: on a phone an open panel would eat half the screen while scrolling. `/ordre` is
+the reference implementation.
+
+**Page chrome is the enemy on this site.** `/ordre` used to stack four blocks — title + lead, a
+second paragraph + progress + two buttons, then six controls in a row — about 350px before the first
+film. The rule now: one primary control visible, everything secondary behind a labelled toggle
+carrying a count of what is active, and the progress compressed to one line. Prefer that shape over
+adding another band.
 
 ### Theming, and how a hero page inverts it
 
@@ -213,6 +258,13 @@ automatically. Adding a hero requires no CSS.
 
 `HeroCard` duplicates the ground formula in JS (`heroGround`) to animate its opening overlay — if you
 retune `hero-invert`, retune that function in the same turn or the transition will flash.
+
+The `/profil` banner borrows the same `Hero.theme` as a gradient, falling back to flat `bg-accent`
+when the account has no avatar. It does **not** use the raw stops: `src/lib/banner-theme.ts` darkens
+each one only as far as it must to clear 6:1 against the light text (`readable()`), because the themes
+run from `#1a1a1f` to `#e5e7eb` and a single blend ratio either fails the pale ones or flattens every
+other. It runs at build time — `profil/page.tsx` is a server component and ships two hex strings
+per hero inside `AvatarChoice`. Adding a hero needs nothing here; retuning a theme needs nothing either.
 
 ### Transitions
 
@@ -234,16 +286,19 @@ not reintroduce texture.
 ### Server vs client split
 
 Pages are server components, and all of them are statically generated — keep it that way. `"use
-client"` is limited to `auth-provider`, `auth-dialog`, `site-header`, `footer-nav`, `my-list-cta`,
-`order-explorer`, `my-list`, `watch-toggle`, `hero-progress`, `hero-index` and `hero-card` — session,
-watch state, filters, or the opening transition. Keep new work in server components unless it needs
-one of those.
+client"` is limited to `auth-provider`, `auth-dialog`, `avatar-picker`, `profile-banner`, `profile`,
+`work-strip`, `site-header`, `footer-nav`, `profile-cta`, `order-explorer`, `watch-toggle`,
+`hero-progress`, `hero-index` and `hero-card` — session, watch state, filters, or the opening
+transition. Keep new work in server components unless it needs one of those.
+
+`profil/page.tsx` builds `AVATAR_CHOICES` (slug, name, image URL) server-side for the same reason
+`heros/page.tsx` slims its list: a client component must never import `@/data/heroes`.
 
 `src/middleware.ts` is the only server-side code that runs per request. Adding session reads anywhere
 else (a layout, a page) would deopt static generation across the site.
 
 `hero-index` is fed a **slimmed** list from `heros/page.tsx` (`IndexHero` / `HeroCardData`) instead of
-importing `src/data/heroes.ts`, which would ship all 36 hero stories to the browser. `hero-card` takes
+importing `src/data/heroes.ts`, which would ship every hero story to the browser. `hero-card` takes
 the same slim shape and receives its category label as a prop for the same reason — do not import
 `@/data/heroes` from a client component. A new `Hero` field the card needs must be added to
 `HeroCardData` **and** copied in `INDEX_HEROES`, otherwise it silently arrives undefined.
