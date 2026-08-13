@@ -22,6 +22,13 @@
   --hairline: color-mix(in srgb, #201e1d 18%, transparent);
   --accent: #ec3013;
 
+  /* Jaune du signet « watchlist », et lui seul. Le rouge dit « déjà vu », il
+     fallait une seconde couleur pour « mis de côté » sans que les deux états
+     se confondent sur la même affiche. C'est le jaune déjà employé comme
+     accent des fiches héros, pour ne pas ouvrir une teinte de plus. Toujours
+     avec de l'encre par-dessus : du blanc sur ce jaune ne passe pas. */
+  --bookmark: #ffc244;
+
   /* Rampes tonales OKLCH du système : 100–300 pour les aplats teintés,
      500 comme base, 700–900 pour le texte posé sur ces aplats. */
   --neutral-100: #f8f4f4;
@@ -48,6 +55,11 @@
   --hero-from: var(--accent);
   --hero-to: #7c1405;
   --hero-accent: #ffc244;
+
+  /* Hauteur de la barre de navigation. `site-header` s'en sert comme
+     hauteur minimale et les barres d'outils collantes comme décalage :
+     les deux ne peuvent donc pas se désynchroniser. */
+  --header-h: 58px;
 }
 
 @theme inline {
@@ -58,6 +70,7 @@
   --color-divider: var(--divider);
   --color-hairline: var(--hairline);
   --color-accent: var(--accent);
+  --color-bookmark: var(--bookmark);
 
   --color-neutral-100: var(--neutral-100);
   --color-neutral-200: var(--neutral-200);
