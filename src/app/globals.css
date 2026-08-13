@@ -1,26 +1,292 @@
 @import "tailwindcss";
 
+/*
+  Système « Modernist » — repris du mockup Marvel Universe Index.
+  Fond clair, encre presque noire, un seul accent rouge, aucun arrondi,
+  filets de 2px, tout aligné à gauche, photographies en noir et blanc.
+
+  Les variables brutes (--ground, --ink, --accent…) sont exposées à Tailwind
+  via `@theme inline`, donc `bg-surface` compile en `background: var(--surface)`.
+  Conséquence utile : redéfinir --surface sur un conteneur rethème toute sa
+  descendance sans écrire une seule règle de plus (voir @utility hero-invert).
+*/
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+
+  --ground: #f3f2f2;
+  --surface: #eae9e9;
+  --ink: #201e1d;
+  --muted: color-mix(in srgb, #201e1d 55%, transparent);
+  --divider: color-mix(in srgb, #201e1d 40%, transparent);
+  --hairline: color-mix(in srgb, #201e1d 18%, transparent);
+  --accent: #ec3013;
+
+  /* Rampes tonales OKLCH du système : 100–300 pour les aplats teintés,
+     500 comme base, 700–900 pour le texte posé sur ces aplats. */
+  --neutral-100: #f8f4f4;
+  --neutral-200: #eae7e7;
+  --neutral-300: #d7d3d3;
+  --neutral-400: #bab6b6;
+  --neutral-500: #9b9797;
+  --neutral-600: #7d7979;
+  --neutral-700: #605d5d;
+  --neutral-800: #444141;
+  --neutral-900: #2d2b2b;
+
+  --accent-100: #fff2ef;
+  --accent-200: #ffe0d9;
+  --accent-300: #ffc4b8;
+  --accent-400: #ff9783;
+  --accent-500: #ff563c;
+  --accent-600: #dd2b0f;
+  --accent-700: #ae1800;
+  --accent-800: #7c1405;
+  --accent-900: #4d170e;
+
+  /* Thème héros — surchargé en style inline sur les fiches personnage. */
+  --hero-from: var(--accent);
+  --hero-to: #7c1405;
+  --hero-accent: #ffc244;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-divider: var(--divider);
+  --color-hairline: var(--hairline);
+  --color-accent: var(--accent);
+
+  --color-neutral-100: var(--neutral-100);
+  --color-neutral-200: var(--neutral-200);
+  --color-neutral-300: var(--neutral-300);
+  --color-neutral-400: var(--neutral-400);
+  --color-neutral-500: var(--neutral-500);
+  --color-neutral-600: var(--neutral-600);
+  --color-neutral-700: var(--neutral-700);
+  --color-neutral-800: var(--neutral-800);
+  --color-neutral-900: var(--neutral-900);
+
+  --color-accent-100: var(--accent-100);
+  --color-accent-200: var(--accent-200);
+  --color-accent-300: var(--accent-300);
+  --color-accent-400: var(--accent-400);
+  --color-accent-500: var(--accent-500);
+  --color-accent-600: var(--accent-600);
+  --color-accent-700: var(--accent-700);
+  --color-accent-800: var(--accent-800);
+  --color-accent-900: var(--accent-900);
+
+  --color-hero-from: var(--hero-from);
+  --color-hero-to: var(--hero-to);
+  --color-hero-accent: var(--hero-accent);
+
+  --font-sans: var(--font-archivo);
+
+  /* Aucun arrondi nulle part : le système est entièrement à angles droits. */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  border-color: var(--divider);
+}
+
+html {
+  overflow-x: hidden;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+
+/* États interactifs thématisés : jamais l'anneau bleu du navigateur. */
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--neutral-200);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--neutral-400);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+@utility text-pretty {
+  text-wrap: pretty;
+}
+
+/* ── Échelle d'affichage ──────────────────────────────────────────────
+   Les titres du mockup sont fluides, très serrés et en interlignage < 1.
+   Utiliser ces utilitaires plutôt que de recomposer un clamp() à la main. */
+
+/* Les plafonds sont volontairement plus bas que ceux de la maquette (qui
+   était composée à 1440 sans mise à l'échelle système) : sur un 1920 affiché
+   à 125 %, le viewport CSS tombe à ~1536 et l'échelle d'origine paraît zoomée. */
+
+@utility masthead {
+  font-weight: 800;
+  font-size: clamp(44px, 6.6vw, 92px);
+  line-height: 0.84;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+}
+
+@utility display-1 {
+  font-weight: 800;
+  font-size: clamp(36px, 4vw, 60px);
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+}
+
+@utility display-2 {
+  font-weight: 800;
+  font-size: clamp(30px, 3.4vw, 50px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+
+@utility display-3 {
+  font-weight: 800;
+  font-size: clamp(24px, 2.4vw, 36px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+@utility stat-num {
+  font-weight: 800;
+  font-size: clamp(30px, 2.6vw, 40px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+/* Surtitre : le « h6 » du système. */
+@utility kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* Toute photographie de contenu passe par là : noir et blanc, sans exception. */
+@utility print-bw {
+  filter: grayscale(1) contrast(1.08);
+}
+
+/* Variante interactive : la couleur revient au survol d'une carte cliquable. */
+@utility print-bw-hover {
+  filter: grayscale(1) contrast(1.08);
+  transition: filter 320ms ease;
+}
+
+/* ── Fiche héros : inversion complète de la palette ───────────────────
+   Le mockup pose chaque personnage sur son propre fond. On redéfinit
+   les variables brutes, donc tous les composants enfants suivent
+   (cartes, tags, filets, boutons) sans CSS supplémentaire. */
+@utility hero-invert {
+  --ground: color-mix(in oklab, var(--hero-to) 22%, #17151a);
+  --surface: color-mix(in oklab, #ffffff 7%, var(--ground));
+  --ink: #f4f1ea;
+  --muted: color-mix(in srgb, #f4f1ea 60%, transparent);
+  --divider: color-mix(in srgb, #f4f1ea 34%, transparent);
+  --hairline: color-mix(in srgb, #f4f1ea 20%, transparent);
+  --accent: var(--hero-accent);
+  --accent-100: color-mix(in srgb, var(--hero-accent) 20%, transparent);
+  --accent-600: color-mix(in srgb, var(--hero-accent) 85%, #000000);
+  --accent-700: color-mix(in srgb, var(--hero-accent) 70%, #000000);
+  --accent-800: color-mix(in srgb, var(--hero-accent) 85%, #ffffff);
+  /* La rampe neutre garde ses rôles — aplats en 100-400, texte en 600-900 —
+     mais bascule en voiles de blanc pour rester lisible sur fond sombre. */
+  --neutral-100: color-mix(in srgb, #f4f1ea 6%, transparent);
+  --neutral-200: color-mix(in srgb, #f4f1ea 12%, transparent);
+  --neutral-300: color-mix(in srgb, #f4f1ea 20%, transparent);
+  --neutral-400: color-mix(in srgb, #f4f1ea 30%, transparent);
+  --neutral-500: color-mix(in srgb, #f4f1ea 45%, transparent);
+  --neutral-600: color-mix(in srgb, #f4f1ea 58%, transparent);
+  --neutral-700: color-mix(in srgb, #f4f1ea 68%, transparent);
+  --neutral-800: color-mix(in srgb, #f4f1ea 82%, transparent);
+  --neutral-900: #f4f1ea;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes wipe-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@utility animate-rise {
+  animation: rise-in 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@utility animate-wipe {
+  animation: wipe-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

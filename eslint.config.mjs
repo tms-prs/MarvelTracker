@@ -18,6 +18,8 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      // Maquette de référence (HTML/JS vendorisé), lue mais jamais construite.
+      "Marvel Universe Website Mockups/**",
     ],
   },
 ];

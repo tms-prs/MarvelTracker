@@ -1,0 +1,262 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Keep this file current
+
+The repository owner expects this file to be updated **in the same turn as the change that makes it
+stale** — not later, not on request. After any work that alters something described here, revisit it
+before reporting done.
+
+Update when you: add or remove a page, route or top-level directory; change how data flows
+(`catalog.ts`, `heroes.ts`, `media.generated.json`, the watch store); change a layout or theming rule
+other components must follow; add a script or npm command; or discover a non-obvious gotcha that cost
+you time. Skip it for copy edits, styling tweaks inside one component, and data-row additions.
+
+Record the rule and its reason, not a changelog. This file is read cold by someone with no memory of
+the session, so drop anything that stopped being true rather than appending a correction.
+
+## Commands
+
+```bash
+npm run dev      # dev server, http://localhost:3000
+npm run build    # production build (also the only type-check gate — no separate tsc script)
+npm run lint     # eslint (flat config, next/core-web-vitals + next/typescript)
+npm run data     # regenerate src/data/media.generated.json from TMDB
+```
+
+No test runner is configured. `npm run build` is what catches type and prerender errors.
+
+**Never run `npm run build` while `npm run dev` is running.** Both write `.next`; the build wins and
+the dev server then serves 500s with `Cannot find module './xxx.js'`. Recovery: stop dev, delete
+`.next`, restart dev.
+
+`npm run data` needs `TMDB_API_KEY` in `.env.local` (see `.env.example`). It exits 1 with setup
+instructions when the key is missing. `.env*` is gitignored.
+
+Accounts need `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the same file, and
+`supabase/schema.sql` run once in the project's SQL editor. **Without them the site still builds and
+serves every public page** — only sign-in is unavailable, and the dialog says so. Keep it that way:
+never make a public page depend on the session.
+
+Playwright MCP writes screenshots to the repo root and to `.playwright-mcp/`. Delete them when you
+are done — only `.playwright-mcp/` is gitignored.
+
+## Architecture
+
+French-language Next.js 15 App Router site (React 19, TypeScript strict, Tailwind v4) that guides
+users through the MCU viewing order and tracks what they have watched. All *content* is static and
+build-time; the only runtime service is Supabase, and only for accounts and the personal watch list.
+The look is the « Modernist » system described below — flat, editorial, light ground, one red accent —
+not a comic-book pastiche.
+
+Pages: `/` (masthead + modular grid), `/ordre` (the horizontal line, plus a detailed list view),
+`/heros` (filterable index), `/heros/[slug]` (per-character page in an inverted palette),
+`/ma-liste` (personal progress — the only private route).
+
+### Two hand-curated datasets drive everything
+
+`src/data/catalog.ts` (57 films/series) and `src/data/heroes.ts` (36 characters) are the source of
+truth. Pages, static params and stats are all derived from them — adding an entry to either file is
+usually the whole feature.
+
+- `Work.release` and `Work.chrono` are **manual rank integers**, not computed. Inserting a work means
+  renumbering the ones after it in both sequences.
+- `Work.essential` drives the "parcours essentiel" mode; `Work.upcoming` excludes a work from every
+  progress denominator and disables its watch toggle.
+- `Hero.leadIn` / `Hero.appearsIn` hold `Work.id` strings. `getWorks()` **silently drops unknown
+  ids** — a typo produces a missing card, not an error.
+- `Hero.signature` names the work whose TMDB backdrop illustrates that hero (there are no character
+  images in TMDB, so a signature film stands in). It still drives the banner on `/heros/[slug]`.
+- `Hero.still` carries the character's own photo: a raw TMDB image path (`"/abc.jpg"`), not a work id,
+  so a hero can borrow a frame from any film. All 36 are filled, each unique, each showing that hero
+  alone — the point of the field. `Hero.stillPosition` is an `object-position` for the handful whose
+  subject is off-centre. `heroStillUrl()` in `src/lib/media.ts` resolves still → signature backdrop →
+  `null` (the drawn emblem), and feeds both `HeroCard` and the `/heros/[slug]` banner.
+  Picking one is a **visual** job, not a lookup: fetch `/{movie|tv}/{id}/images?include_image_language=null,en,fr`,
+  keep the entries with no `iso_639_1` (those carry no burnt-in text), sort by `vote_average`, build a
+  contact sheet and look at it. Store the `file_path` — never an index into that list, whose order
+  moves between runs.
+  Judge the candidate in **both** frames, not in the thumbnail: the card crops 3/4 and the banner
+  ~1.3, so the banner keeps far more width and can reveal a co-star the card cut off. Two heroes are
+  the known limits of what TMDB offers — Nebula has no solo frame at all (hers keeps War Machine in
+  the banner) and Vision's only solo frame is a soft-focus one.
+
+### TMDB media is build-time, not runtime
+
+`npm run data` writes `src/data/media.generated.json`, which is committed and imported statically by
+`src/lib/media.ts`. It currently holds all 57 works (posters, backdrops, French synopses, runtimes,
+ratings) — rerun the script after adding a catalog entry, since a missing entry silently degrades to
+the fallback instead of erroring.
+
+The site must keep working when that file is `{}` — every consumer handles a missing entry (`Poster`
+falls back to a flat neutral plate, `HeroCard` and the hero page fall back to the drawn emblem,
+synopses are hidden). Do not introduce runtime TMDB fetches.
+
+A TV work with a `season` field resolves the series once and then overrides poster and overview from
+that season's endpoint, which is how Loki S1 and S2 get distinct artwork from one TMDB id.
+
+`scripts/fetch-tmdb.mjs` reads `catalog.ts` **by regex**, not by importing it, to avoid a TS runtime
+in the script. It only matches lines whose trimmed form starts with `{ id:`. Keep every catalog entry
+as a single-line object literal or the script will skip it.
+
+### Accounts
+
+Supabase Auth (e-mail + password) holds the accounts; `supabase/schema.sql` is the whole backend and
+is meant to be pasted into the project's SQL editor. Two tables, both under RLS: `profiles` (the
+unique pseudonym, created by an `on auth.users` trigger from the signUp metadata) and `watched`
+(`user_id` + `work_id`). **RLS is the actual privacy guarantee**, not the client code — the anon key
+ships to the browser by design. Never add the `service_role` key to this project.
+
+`work_id` has no foreign key on purpose: the catalog lives in `src/data/catalog.ts`, so adding a work
+never needs a migration.
+
+Auth runs entirely in the browser (`src/components/auth-provider.tsx` over
+`src/lib/supabase/client.ts`), which is what keeps every content page statically generated — reading
+cookies in the root layout would turn the whole site dynamic. The visible cost is that « Ma liste »
+appears just after hydration rather than in the initial HTML. Gate on `useAuth().ready` before
+rendering anything that would flip.
+
+The private route is closed server-side in `src/middleware.ts`, which also refreshes the access token
+on every navigation (it expires hourly; without the refresh the list empties itself). It redirects to
+`/?connexion=requise`, which the provider turns into an open sign-in dialog.
+
+`AuthDialog` is mounted by the layout *beside* `AuthProvider`, not inside it — it consumes `useAuth`,
+so importing it from the provider would create a module cycle.
+
+Password and pseudonym rules live in `src/lib/auth-rules.ts` for the form's sake only. The rules that
+bind are the `profiles_username_format` CHECK plus the unique index, and the project's own
+« Password Requirements » settings. Change one, change the other.
+
+### Watch state
+
+`src/lib/watchlist.ts` is a module-level external store over the `watched` table, consumed through
+`useSyncExternalStore` in `src/hooks/use-watchlist.ts`. `AuthProvider` calls `setUser()` on every auth
+change, which reloads or empties it. Writes are optimistic and a failure triggers a full reload rather
+than a rollback, so the screen can never drift from the table.
+
+Nothing is stored in `localStorage` any more — the pre-account key is deleted on first load and was
+deliberately not migrated. A signed-out visitor therefore sees every box unchecked, and clicking one
+opens the sign-in dialog instead of toggling (`WatchToggle`, and the same guard in `HeroProgress`,
+`OrderExplorer` and `MyListCta`). Keep new watch actions behind that guard.
+
+`getServerSnapshot()` returns an empty map and `getServerReady()` returns false on purpose. Components
+must gate rendered counts and checked states on the hook's `ready` flag, otherwise server HTML and
+first client render disagree and React throws a hydration mismatch.
+
+### Design system: « Modernist »
+
+The whole site implements the design system in `Marvel Universe Website Mockups/` (its `readme.md` is
+the written spec, `styles.css` the token sheet, `Marvel Universe Index.dc.html` the reference page).
+That folder is reference material only: it is never imported, never built, and is excluded from
+eslint. Read it before changing anything visual.
+
+The non-negotiables, all enforced in `src/app/globals.css`:
+
+- Light ground `#f3f2f2`, ink `#201e1d`, **one** accent `#ec3013` used sparingly. Both roles carry a
+  100–900 ramp; tinted fills come from 100–300, text on those fills from 700–900.
+- **Zero corner radius anywhere.** The `--radius-*` scale is 0 so a stray `rounded-md` is harmless,
+  but never write one, and never use `rounded-full`.
+- Sections are separated by **2px** rules (`border-divider`), never by whitespace or hairlines.
+- Everything is **flush left**, including button labels and hero copy. Nothing is centered.
+- Archivo only (`--font-archivo`, loaded in `layout.tsx`), 800 for headings, 400 for body.
+- Every content photograph goes through `print-bw` (grayscale). Interactive cards use
+  `print-bw-hover` + `group-hover:filter-none` so colour returns on hover — the one deliberate
+  departure from the mockup, which is grayscale throughout.
+
+Type comes from the display utilities (`masthead`, `display-1/2/3`, `stat-num`, `kicker`), not from
+hand-rolled `clamp()`. Their **caps sit below the mockup's on purpose**: the mockup was composed at
+1440 CSS px, but a 1920 panel at Windows' default 125% scaling gives a ~1536 viewport, where the
+original 118px masthead / 76px `display-1` read as zoomed and pushed the opening block past the fold.
+Do not "restore" the mockup numbers without checking a 1536×864 viewport.
+
+Photographs are `object-cover` inside blocks whose height stays near the source's 16/9, otherwise the
+image is scaled up and loses its sides. If you change one of those heights, check that the subject
+survives the crop.
+
+When a block's aspect ratio is *narrower* than the source's, `sizes` must declare the width the image
+is actually painted at, not the box width — `object-cover` overflows the sides, and Next's loader
+picks its srcset entry from `sizes` alone, so a box-width `sizes` fetches a too-small file and the
+image looks blurry. `HeroCard` is the case in point: a 16/9 backdrop in a 3/4 frame is drawn at
+~2.37× the card width, hence its `vw`-based `sizes` and its `w1280` source.
+
+Motion comes from `animate-rise` (460ms) and `animate-wipe` (700ms), both on the system's
+`cubic-bezier(.16,1,.3,1)`.
+
+Shared primitives live in `src/components/ui.tsx` (`Kicker`, `SectionHead`, `Tag`, `Btn`/`BtnLink`,
+`Seg`, `SearchField`, `StatCell`, `Meter`, `Rule`) and `src/components/page-header.tsx`. None of them
+use hooks, so they work in server and client components alike. Build with these rather than inventing
+a parallel set.
+
+### Layout: full-bleed by default
+
+`main` has **no max-width and no padding**. Sections are edge-to-edge and carry the system's own
+gutter (`px-5 sm:px-10`); modular grids draw their cell walls with `border-r-2` / `border-b-2`.
+`<Container>` (`src/components/container.tsx`) is for the few blocks that need a reading width —
+`narrow` / `default` / `wide`, plus `flush` which only applies the gutter. Do not add a max-width
+back onto `main`, and do not fake full-bleed with negative margins.
+
+### Theming, and how a hero page inverts it
+
+Tailwind v4 — no `tailwind.config`. Everything is in `src/app/globals.css` under `@theme inline` /
+`@utility`.
+
+The mapping is deliberately indirect: raw variables (`--ground`, `--surface`, `--ink`, `--muted`,
+`--divider`, `--accent`, the two ramps) are exposed as `@theme inline` colours, so `bg-surface`
+compiles to `background: var(--surface)`. **Redefining a raw variable on any wrapper retheres its
+whole subtree** with no extra CSS.
+
+That is exactly how the hero pages work: `heros/[slug]/page.tsx` sets `--hero-from` / `--hero-to` /
+`--hero-accent` inline and adds the `hero-invert` utility, which rewrites the ground, the ink, the
+divider and both ramps for a dark ground. `WorkCard`, `Tag`, `Meter`, `Poster` and the buttons follow
+automatically. Adding a hero requires no CSS.
+
+`HeroCard` duplicates the ground formula in JS (`heroGround`) to animate its opening overlay — if you
+retune `hero-invert`, retune that function in the same turn or the transition will flash.
+
+### Transitions
+
+Clicking a `HeroCard` grows an accent-topped plate from the card's rect to full screen in the target
+page's ground colour, then navigates 430ms later (`src/components/hero-card.tsx`). It bails out on
+modified clicks and when `prefers-reduced-motion` is set, both of which fall back to a plain link.
+
+### Illustrations are hand-drawn SVG, not images
+
+`src/components/illustrations/emblem.tsx` holds the per-hero glyphs; they draw in `currentColor` so
+they inherit whatever palette surrounds them. `src/data/emblems.ts` maps a hero slug to a glyph id
+and falls back to `star` for unmapped slugs.
+
+This layer is the no-TMDB safety net: emblems stand in for missing hero artwork, and `Poster` falls
+back to a flat neutral plate carrying the type and the year. The previous comic-book decor set
+(halftone, bursts, speed lines) was deleted with the redesign — Modernist decorates nothing, so do
+not reintroduce texture.
+
+### Server vs client split
+
+Pages are server components, and all of them are statically generated — keep it that way. `"use
+client"` is limited to `auth-provider`, `auth-dialog`, `site-header`, `footer-nav`, `my-list-cta`,
+`order-explorer`, `my-list`, `watch-toggle`, `hero-progress`, `hero-index` and `hero-card` — session,
+watch state, filters, or the opening transition. Keep new work in server components unless it needs
+one of those.
+
+`src/middleware.ts` is the only server-side code that runs per request. Adding session reads anywhere
+else (a layout, a page) would deopt static generation across the site.
+
+`hero-index` is fed a **slimmed** list from `heros/page.tsx` (`IndexHero` / `HeroCardData`) instead of
+importing `src/data/heroes.ts`, which would ship all 36 hero stories to the browser. `hero-card` takes
+the same slim shape and receives its category label as a prop for the same reason — do not import
+`@/data/heroes` from a client component. A new `Hero` field the card needs must be added to
+`HeroCardData` **and** copied in `INDEX_HEROES`, otherwise it silently arrives undefined.
+
+Route params are Promises in Next 15: `const { slug } = await params`.
+
+## Conventions
+
+- All user-facing copy is French, including comments in the data files. Match the existing tone.
+- Hero stories are 3 paragraphs; taglines are one short line — the layouts assume this.
+- **Hero copy is spoiler-free**, on purpose: the site is a guide for people who have not seen the
+  films yet. `story`, `tagline` and `powers` stay on premise, origin and temperament — no deaths, no
+  endings, no third-act reveals, no "in film X he discovers that…". Origins are fair game when the
+  film states them in its first act. `Hero.still` follows the same rule, which is why the card and
+  the `/heros/[slug]` banner both use it rather than the `signature` backdrop — those are the films'
+  own promotional stills and several of them spoil outright.

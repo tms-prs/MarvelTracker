@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<link rel="stylesheet" href="styles.css">
+<script src="./image-slot.js"></script>
+<style>
+  body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body)}
+  a{color:var(--color-accent)}a:hover{color:var(--color-accent-700)}
+  .seg-opt{white-space:nowrap}
+  @keyframes riseIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  @keyframes wipeIn{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+  ::-webkit-scrollbar{height:10px;width:10px}
+  ::-webkit-scrollbar-thumb{background:var(--color-neutral-400)}
+  ::-webkit-scrollbar-track{background:var(--color-neutral-200)}
+</style>
+</helmet>
+
+<div style="min-height:100vh;background:var(--color-bg)">
+
+<div class="nav" style="position:sticky;top:0;z-index:40;background:var(--color-bg);padding:14px 40px;gap:32px">
+  <div class="nav-brand" style="display:flex;align-items:baseline;gap:10px;font-size:16px;letter-spacing:-0.01em">
+    <span style="display:inline-block;width:12px;height:12px;background:var(--color-accent)"></span>
+    <span>{{ siteName }}</span>
+  </div>
+  <a href="#" onClick="{{ goHome }}" style="text-decoration:none">Home</a>
+  <a href="#" onClick="{{ goChars }}" style="text-decoration:none">Characters</a>
+  <a href="#" onClick="{{ goOrder }}" style="text-decoration:none">Watch order</a>
+  <span class="text-muted" style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase">Fan index · unofficial</span>
+</div>
+
+<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+<div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:24px;padding:10px 40px;border-bottom:2px solid var(--color-divider)">
+    <span style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-neutral-700)">Home page — two directions</span>
+    <div class="seg">
+      <label class="seg-opt"><input type="radio" name="homedir" checked="{{ homeA }}" onChange="{{ setA }}">01 · Modular grid</label>
+      <label class="seg-opt"><input type="radio" name="homedir" checked="{{ homeB }}" onChange="{{ setB }}">02 · Broadsheet</label>
+    </div>
+  </div>
+
+  <sc-if value="{{ homeA }}" hint-placeholder-val="{{ true }}">
+  <div>
+    <div style="display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);border-bottom:2px solid var(--color-divider)">
+      <div style="padding:64px 40px 56px;min-width:0;border-right:2px solid var(--color-divider);display:flex;flex-direction:column;justify-content:space-between;gap:40px">
+        <div>
+          <h6 style="margin:0 0 20px;color:var(--color-accent)">A viewer's guide · 2008—2025</h6>
+          <h1 style="font-size:clamp(48px,5.2vw,76px);line-height:0.94;letter-spacing:-0.035em;margin:0 0 24px;max-width:14ch">One continuity, end to end.</h1>
+          <p style="font-size:17px;line-height:1.5;max-width:52ch;margin:0;color:var(--color-neutral-800);text-wrap:pretty">Thirty-six films and twelve series, released across six phases and two sagas. This index lays out who is in them, how they connect, and the two defensible orders in which to watch them.</p>
+        </div>
+        <div style="display:flex;gap:10px">
+          <a href="#" class="btn btn-primary" onClick="{{ goOrder }}" style="padding:12px 20px">Open the watch order</a>
+          <a href="#" class="btn btn-secondary" onClick="{{ goChars }}" style="padding:12px 20px">Browse characters</a>
+        </div>
+      </div>
+      <div class="grayscale" style="position:relative;min-width:0;height:560px;overflow:hidden;background:var(--color-surface)">
+        <image-slot id="home-hero" shape="rect" style="position:absolute;inset:0" placeholder="Hero still — ensemble shot, 4:5"></image-slot>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);border-bottom:2px solid var(--color-divider)">
+      <div style="padding:28px 40px;border-right:2px solid var(--color-divider)">
+        <div style="font-family:var(--font-heading);font-weight:800;font-size:46px;line-height:1;letter-spacing:-0.03em">36</div>
+        <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-neutral-700);margin-top:6px">Feature films</div>
+      </div>
+      <div style="padding:28px 40px;border-right:2px solid var(--color-divider)">
+        <div style="font-family:var(--font-heading);font-weight:800;font-size:46px;line-height:1;letter-spacing:-0.03em">12</div>
+        <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-neutral-700);margin-top:6px">Streaming series</div>
+      </div>
+      <div style="padding:28px 40px;border-right:2px solid var(--color-divider)">
+        <div style="font-family:var(--font-heading);font-weight:800;font-size:46px;line-height:1;letter-spacing:-0.03em">06</div>
+        <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-neutral-700);margin-top:6px">Phases</div>
+      </div>
+      <div style="padding:28px 40px">
+        <div style="font-family:var(--font-heading);font-weight:800;font-size:46px;line-height:1;letter-spacing:-0.03em">02</div>
+        <div style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-neutral-700);margin-top:6px">Sagas</div>
+      </div>
+    </div>
+
+    <div style="padding:56px 40px 40px">
+      <h6 style="margin:0 0 24px">The two sagas</h6>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="grayscale" style="position:relative;min-width:0;height:240px;overflow:hidden;background:var(--color-surface)">
+            <image-slot id="home-saga-1" shape="rect" style="position:absolute;inset:0" placeholder="Infinity Saga still — 16:9"></image-slot>
+          </div>
+          <div style="display:flex;align-items:baseline;gap:12px">
+            <span style="font-family:var(--font-heading);font-weight:800;font-size:13px;color:var(--color-accent)">01</span>
+            <h3 style="margin:0">The Infinity Saga</h3>
+          </div>
+          <p style="margin:0;font-size:14px;color:var(--color-neutral-800);max-width:46ch">Phases One to Three, 2008 to 2019. Twenty-three films built toward a single confrontation over the Infinity Stones.</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="grayscale" style="position:relative;min-width:0;height:240px;overflow:hidden;background:var(--color-surface)">
+            <image-slot id="home-saga-2" shape="rect" style="position:absolute;inset:0" placeholder="Multiverse Saga still — 16:9"></image-slot>
+          </div>
+          <div style="display:flex;align-items:baseline;gap:12px">
+            <span style="font-family:var(--font-heading);font-weight:800;font-size:13px;color:var(--color-accent)">02</span>
+            <h3 style="margin:0">The Multiverse Saga</h3>
+          </div>
+          <p style="margin:0;font-size:14px;color:var(--color-neutral-800);max-width:46ch">Phases Four onward, 2021 to now. Television joins the continuity and the timeline splits into branches.</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:2px solid var(--color-divider);border-bottom:2px solid var(--color-divider)">
+      <a href="#" onClick="{{ goOrder }}" style="text-decoration:none;color:inherit;padding:32px 40px;border-right:2px solid var(--color-divider);display:flex;flex-direction:column;gap:8px" style-hover="background:var(--color-surface)">
+        <span style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-accent)">Start here / 01</span>
+        <h4 style="margin:0">Pick an order</h4>
+        <span style="font-size:13px;color:var(--color-neutral-700)">Release order or in-universe chronology, on one line.</span>
+      </a>
+      <a href="#" onClick="{{ goChars }}" style="text-decoration:none;color:inherit;padding:32px 40px;border-right:2px solid var(--color-divider);display:flex;flex-direction:column;gap:8px" style-hover="background:var(--color-surface)">
+        <span style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-accent)">Start here / 02</span>
+        <h4 style="margin:0">Know the cast</h4>
+        <span style="font-size:13px;color:var(--color-neutral-700)">Twelve principals, their aliases and affiliations.</span>
+      </a>
+      <div style="padding:32px 40px;display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-accent)">Start here / 03</span>
+        <h4 style="margin:0">Track what you've seen</h4>
+        <span style="font-size:13px;color:var(--color-neutral-700)">Tick films off the line; progress is kept locally.</span>
+      </div>
+    </div>
+
+    <div style="background:var(--color-accent);color:var(--color-bg);padding:72px 40px;display:flex;align-items:flex-end;justify-content:space-between;gap:40px">
+      <h2 style="margin:0;font-size:clamp(38px,4.4vw,62px);line-height:0.96;letter-spacing:-0.035em;max-width:18ch">Forty-eight titles. Two orders. Start anywhere you like.</h2>
+      <a href="#" class="btn" onClick="{{ goOrder }}" style="background:var(--color-bg);color:var(--color-accent);padding:14px 22px;flex:none">Open the line</a>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ homeB }}">
+  <div>
+    <div style="padding:34px 40px 0">
+      <div style="display:flex;justify-content:space-between;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-neutral-700);padding-bottom:10px">
+        <span>Unofficial fan index</span><span>Edition 2026</span><span>Forty-eight titles</span>
+      </div>
+      <div style="border-top:2px solid var(--color-text);border-bottom:2px solid var(--color-text);padding:18px 0">
+        <h1 style="margin:0;font-size:clamp(64px,9vw,118px);line-height:0.82;letter-spacing:-0.05em;text-transform:uppercase">The Marvel<br>Universe</h1>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-accent);padding:10px 0 0">
+        <span>Films &amp; series</span><span>Characters</span><span>Watch order</span><span>2008 — 2025</span>
+      </div>
+    </div>
+
+    <div class="grayscale" style="position:relative;height:420px;overflow:hidden;margin:26px 40px 0;background:var(--color-surface)">
+      <image-slot id="home-b-hero" shape="rect" style="position:absolute;inset:0" placeholder="Full-bleed still — 21:9"></image-slot>
+    </div>
+    <div style="margin:0 40px;background:var(--color-accent);color:var(--color-bg);padding:10px 16px;font-size:12px;letter-spacing:0.04em">Figure 1 — The ensemble as of Phase Five. Photography prints black and white throughout this index.</div>
+
+    <div style="padding:48px 40px 40px;display:grid;grid-template-columns:1fr 2.2fr;gap:48px;border-bottom:2px solid var(--color-divider)">
+      <div>
+        <h2 style="margin:0 0 12px;font-size:38px;line-height:1;letter-spacing:-0.03em">What this is</h2>
+        <p style="margin:0;font-size:13px;color:var(--color-neutral-700)">A plain reference for a story told across two media over eighteen years.</p>
+      </div>
+      <div style="columns:2;column-gap:40px;column-rule:1px solid var(--color-divider);font-size:15px;line-height:1.6;color:var(--color-neutral-900);text-wrap:pretty">
+        <p style="margin:0 0 14px"><span style="font-family:var(--font-heading);font-weight:800;font-size:15px">The continuity begins in 2008</span> with a single film and now runs to forty-eight titles. Films carried it for the first eleven years; from 2021 the series carry as much of the plot as the features do, which is what makes an order worth publishing.</p>
+        <p style="margin:0 0 14px">Two orders are defensible. Release order preserves the reveals as audiences met them and keeps the tonal shifts intact. Chronological order follows the story's own calendar, which moves the 1940s and 1990s entries to the front and interleaves the series between the films they sit beside.</p>
+        <p style="margin:0">The character index lists principals by alias and affiliation. Selecting one opens a page set in that character's own colours — a small demonstration that the grid holds even when the palette changes.</p>
+      </div>
+    </div>
+
+    <div style="padding:40px 40px 8px">
+      <h6 style="margin:0 0 16px">The phases</h6>
+      <table class="table">
+        <thead><tr><th style="width:70px">No.</th><th>Phase</th><th style="width:160px">Years</th><th style="width:120px">Titles</th><th style="width:180px">Saga</th></tr></thead>
+        <tbody>
+          <tr><td>01</td><td>Phase One</td><td>2008—2012</td><td>6 films</td><td><span class="tag tag-accent">Infinity</span></td></tr>
+          <tr><td>02</td><td>Phase Two</td><td>2013—2015</td><td>6 films</td><td><span class="tag tag-accent">Infinity</span></td></tr>
+          <tr><td>03</td><td>Phase Three</td><td>2016—2019</td><td>11 films</td><td><span class="tag tag-accent">Infinity</span></td></tr>
+          <tr><td>04</td><td>Phase Four</td><td>2021—2022</td><td>7 films · 7 series</td><td><span class="tag tag-neutral">Multiverse</span></td></tr>
+          <tr><td>05</td><td>Phase Five</td><td>2023—2025</td><td>5 films · 5 series</td><td><span class="tag tag-neutral">Multiverse</span></td></tr>
+          <tr><td>06</td><td>Phase Six</td><td>2025—</td><td>In progress</td><td><span class="tag tag-neutral">Multiverse</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:40px;background:var(--color-accent);color:var(--color-bg);padding:64px 40px;display:flex;align-items:flex-end;justify-content:space-between;gap:40px">
+      <h2 style="margin:0;font-size:56px;line-height:0.96;letter-spacing:-0.035em;max-width:20ch">Read it in the order it was made, or the order it happened.</h2>
+      <a href="#" class="btn" onClick="{{ goOrder }}" style="background:var(--color-bg);color:var(--color-accent);padding:14px 22px;flex:none">Open the line</a>
+    </div>
+  </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isChars }}">
+<div>
+  <div style="padding:48px 40px 24px;border-bottom:2px solid var(--color-divider)">
+    <h6 style="margin:0 0 14px;color:var(--color-accent)">Index · 12 principals</h6>
+    <h1 style="margin:0 0 10px;font-size:64px;line-height:0.95;letter-spacing:-0.035em">Characters</h1>
+    <p class="text-muted" style="margin:0;font-size:14px;max-width:56ch">Select a card to open that character's page. Each one is set in its own palette.</p>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:24px;padding:16px 40px;border-bottom:2px solid var(--color-divider);flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <sc-for list="{{ affs }}" as="a" hint-placeholder-count="5">
+        <button class="btn" onClick="{{ a.click }}" style="{{ a.style }}">{{ a.label }}</button>
+      </sc-for>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+      <span style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-neutral-700)">Search</span>
+      <input class="input" value="{{ q }}" onInput="{{ setQ }}" placeholder="Name or alias" style="width:220px">
+    </div>
+  </div>
+
+  <div style="padding:36px 40px 72px">
+    <div style="{{ gridStyle }}">
+      <sc-for list="{{ chars }}" as="c" hint-placeholder-count="12">
+        <a href="#" onClick="{{ c.open }}" style="text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:12px;transition:transform 160ms ease" style-hover="transform:translateY(-4px)">
+          <div style="position:relative;aspect-ratio:3/4;background:var(--color-surface);border:2px solid transparent" style-hover="border-color:var(--color-accent)">
+            <div style="{{ c.slotWrap }}">
+              <image-slot id="{{ c.slotId }}" shape="rect" placeholder="{{ c.slotLabel }}"></image-slot>
+            </div>
+            <div style="{{ c.chip }}"></div>
+          </div>
+          <div>
+            <div style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--color-accent);margin-bottom:4px">{{ c.alias }}</div>
+            <div style="font-family:var(--font-heading);font-weight:800;font-size:22px;line-height:1.05;letter-spacing:-0.02em">{{ c.name }}</div>
+            <div style="margin-top:8px"><span class="tag tag-neutral">{{ c.affil }}</span></div>
+          </div>
+        </a>
+      </sc-for>
+    </div>
+    <sc-if value="{{ noChars }}">
+      <p class="text-muted" style="margin:0;font-size:14px">No character matches that filter.</p>
+    </sc-if>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDetail }}">
+<div style="{{ dPage }}">
+  <div style="padding:22px 40px;display:flex;align-items:center;gap:16px;border-bottom:2px solid currentColor">
+    <a href="#" onClick="{{ goChars }}" style="{{ dBack }}">← All characters</a>
+    <span style="{{ dMeta }}">{{ sel.affil }}</span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)">
+    <div style="position:relative;min-width:0;height:620px;overflow:hidden;border-right:2px solid currentColor">
+      <image-slot id="{{ sel.heroSlot }}" shape="rect" style="position:absolute;inset:0" placeholder="{{ sel.heroLabel }}"></image-slot>
+    </div>
+    <div style="padding:56px 48px;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:40px;animation:riseIn 460ms cubic-bezier(.16,1,.3,1) both">
+      <div>
+        <div style="{{ dKicker }}">{{ sel.alias }}</div>
+        <h1 style="{{ dName }}">{{ sel.name }}</h1>
+        <div style="{{ dRule }}"></div>
+        <p style="{{ dBody }}">{{ sel.note }}</p>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px;background:currentColor">
+        <div style="{{ dCell }}">
+          <div style="{{ dCellLabel }}">Affiliation</div>
+          <div style="{{ dCellValue }}">{{ sel.affil }}</div>
+        </div>
+        <div style="{{ dCell }}">
+          <div style="{{ dCellLabel }}">First appearance</div>
+          <div style="{{ dCellValue }}">{{ sel.first }}</div>
+        </div>
+        <div style="{{ dCell }}">
+          <div style="{{ dCellLabel }}">Portrayed by</div>
+          <div style="{{ dCellValue }}">{{ sel.actor }}</div>
+        </div>
+        <div style="{{ dCell }}">
+          <div style="{{ dCellLabel }}">Saga</div>
+          <div style="{{ dCellValue }}">{{ sel.saga }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="{{ dBand }}">
+    <span style="{{ dBandType }}">{{ sel.alias }}</span>
+  </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isOrder }}">
+<div>
+  <div style="padding:48px 40px 24px;border-bottom:2px solid var(--color-divider);display:flex;align-items:flex-end;justify-content:space-between;gap:40px">
+    <div>
+      <h6 style="margin:0 0 14px;color:var(--color-accent)">The line · 48 titles</h6>
+      <h1 style="margin:0 0 10px;font-size:64px;line-height:0.95;letter-spacing:-0.035em">Watch order</h1>
+      <p class="text-muted" style="margin:0;font-size:14px;max-width:60ch">One horizontal line, read left to right. Switch between the order the titles were released and the order the story happens in.</p>
+    </div>
+    <div style="flex:none;width:280px">
+      <div style="display:flex;justify-content:space-between;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-neutral-700);margin-bottom:6px">
+        <span>Watched</span><span>{{ watchedLabel }}</span>
+      </div>
+      <div style="height:8px;background:var(--color-neutral-300);position:relative">
+        <div style="{{ progressStyle }}"></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:28px;padding:16px 40px;border-bottom:2px solid var(--color-divider);flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-neutral-700)">Order</span>
+      <div class="seg">
+        <label class="seg-opt"><input type="radio" name="ord" checked="{{ ordRelease }}" onChange="{{ setRelease }}">Release</label>
+        <label class="seg-opt"><input type="radio" name="ord" checked="{{ ordChrono }}" onChange="{{ setChrono }}">Chronological</label>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-neutral-700)">Saga</span>
+      <div class="seg">
+        <label class="seg-opt"><input type="radio" name="saga" checked="{{ sagaAll }}" onChange="{{ setSagaAll }}">All</label>
+        <label class="seg-opt"><input type="radio" name="saga" checked="{{ sagaInf }}" onChange="{{ setSagaInf }}">Infinity</label>
+        <label class="seg-opt"><input type="radio" name="saga" checked="{{ sagaMul }}" onChange="{{ setSagaMul }}">Multiverse</label>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-neutral-700)">Type</span>
+      <div class="seg">
+        <label class="seg-opt"><input type="radio" name="kind" checked="{{ kindAll }}" onChange="{{ setKindAll }}">All</label>
+        <label class="seg-opt"><input type="radio" name="kind" checked="{{ kindFilm }}" onChange="{{ setKindFilm }}">Films</label>
+        <label class="seg-opt"><input type="radio" name="kind" checked="{{ kindShow }}" onChange="{{ setKindShow }}">Series</label>
+      </div>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+      <input class="input" value="{{ tq }}" onInput="{{ setTq }}" placeholder="Search a title" style="width:220px">
+      <button class="btn btn-ghost" onClick="{{ resetWatched }}">Reset ticks</button>
+    </div>
+  </div>
+
+  <div style="overflow-x:auto;overflow-y:hidden;padding:0 40px 40px">
+    <div style="{{ railStyle }}">
+      <div style="position:absolute;left:0;top:229px;height:2px;background:var(--color-text);width:100%"></div>
+      <sc-for list="{{ rows }}" as="r" hint-placeholder-count="10">
+        <div style="{{ r.cell }}">
+          <div style="height:210px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding-right:26px">
+            <sc-if value="{{ r.above }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px">
+                <span style="{{ r.tagStyle }}">{{ r.kindLabel }}</span>
+                <div style="font-family:var(--font-heading);font-weight:800;font-size:16px;line-height:1.12;letter-spacing:-0.015em">{{ r.title }}</div>
+                <div style="font-size:11px;letter-spacing:0.08em;color:var(--color-neutral-700)">{{ r.sub }}</div>
+                <div style="width:2px;height:22px;background:var(--color-divider);margin-top:4px"></div>
+              </div>
+            </sc-if>
+          </div>
+          <div style="height:40px;display:flex;align-items:center">
+            <button onClick="{{ r.toggle }}" title="Mark watched" style="{{ r.dot }}"></button>
+          </div>
+          <div style="height:210px;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;padding-right:26px">
+            <sc-if value="{{ r.below }}">
+              <div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px">
+                <div style="width:2px;height:22px;background:var(--color-divider);margin-bottom:4px"></div>
+                <span style="{{ r.tagStyle }}">{{ r.kindLabel }}</span>
+                <div style="font-family:var(--font-heading);font-weight:800;font-size:16px;line-height:1.12;letter-spacing:-0.015em">{{ r.title }}</div>
+                <div style="font-size:11px;letter-spacing:0.08em;color:var(--color-neutral-700)">{{ r.sub }}</div>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+    <sc-if value="{{ noRows }}">
+      <p class="text-muted" style="margin:24px 0 0;font-size:14px">No title matches those filters.</p>
+    </sc-if>
+  </div>
+
+  <div style="padding:20px 40px 64px;border-top:2px solid var(--color-divider);display:flex;gap:32px;flex-wrap:wrap;font-size:12px;color:var(--color-neutral-700)">
+    <span style="display:flex;align-items:center;gap:8px"><span style="width:14px;height:14px;background:var(--color-accent);display:inline-block"></span>Watched</span>
+    <span style="display:flex;align-items:center;gap:8px"><span style="width:14px;height:14px;border:2px solid var(--color-text);display:inline-block"></span>Not watched — click a marker to tick it</span>
+    <span>{{ shownLabel }}</span>
+  </div>
+</div>
+</sc-if>
+
+<div style="border-top:2px solid var(--color-divider);padding:28px 40px;display:flex;justify-content:space-between;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-neutral-700)">
+  <span>{{ siteName }}</span>
+  <span>Unofficial fan project · mockup</span>
+</div>
+
+{{ overlay }}
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;siteName&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;MARVEL UNIVERSE INDEX&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Site&quot;},&quot;homeDirection&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;01 · Modular grid&quot;,&quot;02 · Broadsheet&quot;],&quot;default&quot;:&quot;01 · Modular grid&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Home&quot;},&quot;characterColumns&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:4,&quot;min&quot;:3,&quot;max&quot;:6,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Characters&quot;},&quot;grayscalePortraits&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Characters&quot;},&quot;timelineDensity&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:200,&quot;min&quot;:150,&quot;max&quot;:300,&quot;step&quot;:10,&quot;unit&quot;:&quot;px&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Watch order&quot;}}">
+const C = [
+  {id:"spiderman",name:"Spider-Man",alias:"Peter Parker",affil:"Avengers",first:"Captain America: Civil War (2016)",actor:"Tom Holland",saga:"Infinity / Multiverse",
+   note:"A high-school student from Queens recruited into the Avengers' internal conflict, then left to hold a city block on his own. His films run from 2016 to 2021 and turn on what other people are allowed to know about him.",
+   ground:"#0d1638",ink:"#f4f1ea",accent:"#e5172b"},
+  {id:"ironman",name:"Iron Man",alias:"Tony Stark",affil:"Avengers",first:"Iron Man (2008)",actor:"Robert Downey Jr.",saga:"Infinity Saga",
+   note:"The industrialist whose 2008 film opened the continuity. Every phase of the Infinity Saga is shaped by a decision he makes, and the saga closes on the last of them.",
+   ground:"#17120f",ink:"#f7f0e4",accent:"#f0a30a"},
+  {id:"cap",name:"Captain America",alias:"Steve Rogers",affil:"Avengers",first:"Captain America: The First Avenger (2011)",actor:"Chris Evans",saga:"Infinity Saga",
+   note:"Enlisted in 1943, recovered from the ice seventy years later. In chronological order his first film opens the entire timeline, which is the clearest argument for watching that way.",
+   ground:"#e9e7dc",ink:"#131f38",accent:"#1d3f8f"},
+  {id:"thor",name:"Thor",alias:"Thor Odinson",affil:"Avengers",first:"Thor (2011)",actor:"Chris Hemsworth",saga:"Infinity Saga",
+   note:"Heir to Asgard, exiled to Earth, and the only founding Avenger whose story keeps changing genre — court drama, then buddy comedy, then something closer to grief.",
+   ground:"#0f1720",ink:"#eef3f6",accent:"#cfe14a"},
+  {id:"widow",name:"Black Widow",alias:"Natasha Romanoff",affil:"Avengers",first:"Iron Man 2 (2010)",actor:"Scarlett Johansson",saga:"Infinity Saga",
+   note:"Introduced undercover in a legal department, revealed as intelligence, and given a solo film a decade later that is set in the gap between two other ones.",
+   ground:"#141010",ink:"#f2eae7",accent:"#9b1220"},
+  {id:"hulk",name:"Hulk",alias:"Bruce Banner",affil:"Avengers",first:"The Incredible Hulk (2008)",actor:"Mark Ruffalo",saga:"Infinity Saga",
+   note:"A physicist and the thing he becomes, played by two actors across eighteen years. The 2008 film sits slightly apart from the rest and is the one people most often skip.",
+   ground:"#0e130e",ink:"#eef3ea",accent:"#3f9a3c"},
+  {id:"panther",name:"Black Panther",alias:"T'Challa",affil:"Wakanda",first:"Captain America: Civil War (2016)",actor:"Chadwick Boseman",saga:"Infinity Saga",
+   note:"King of Wakanda, a nation that spends the first ten years of the continuity hidden. His 2018 film is the first in the series to be nominated for Best Picture.",
+   ground:"#0c0a11",ink:"#f0eaf6",accent:"#6a3fbf"},
+  {id:"strange",name:"Doctor Strange",alias:"Stephen Strange",affil:"Masters of the Mystic Arts",first:"Doctor Strange (2016)",actor:"Benedict Cumberbatch",saga:"Infinity / Multiverse",
+   note:"A surgeon who loses the use of his hands and takes up sorcery instead. He is the character through whom the multiverse formally enters the films.",
+   ground:"#0c2427",ink:"#eef4f1",accent:"#d4a017"},
+  {id:"wanda",name:"Scarlet Witch",alias:"Wanda Maximoff",affil:"Avengers",first:"Avengers: Age of Ultron (2015)",actor:"Elizabeth Olsen",saga:"Infinity / Multiverse",
+   note:"The only principal whose arc turns on a television series: the nine episodes of 2021 do more with her than the four films before them combined.",
+   ground:"#1a0d12",ink:"#f5e9ec",accent:"#b31538"},
+  {id:"loki",name:"Loki",alias:"Loki Laufeyson",affil:"Time Variance Authority",first:"Thor (2011)",actor:"Tom Hiddleston",saga:"Infinity / Multiverse",
+   note:"Antagonist of the first Avengers film, then the lead of two seasons of television that establish the rules the Multiverse Saga runs on.",
+   ground:"#0e1411",ink:"#eef2ec",accent:"#1f9c58"},
+  {id:"marvel",name:"Captain Marvel",alias:"Carol Danvers",affil:"Avengers",first:"Captain Marvel (2019)",actor:"Brie Larson",saga:"Infinity / Multiverse",
+   note:"An Air Force pilot whose solo film is set in 1995 — which is why, watched chronologically, it comes second, long before the character is mentioned anywhere else.",
+   ground:"#101433",ink:"#f1eee7",accent:"#e04a12"},
+  {id:"starlord",name:"Star-Lord",alias:"Peter Quill",affil:"Guardians of the Galaxy",first:"Guardians of the Galaxy (2014)",actor:"Chris Pratt",saga:"Infinity / Multiverse",
+   note:"Taken off Earth as a child in 1988 and returned to the plot twenty-six years later. His three films are the part of the continuity that works standalone.",
+   ground:"#15110d",ink:"#f5ede2",accent:"#d9822b"}
+];
+
+const T = [
+  ["Iron Man",2008,"film","Infinity",1,3],
+  ["The Incredible Hulk",2008,"film","Infinity",1,5],
+  ["Iron Man 2",2010,"film","Infinity",1,4],
+  ["Thor",2011,"film","Infinity",1,6],
+  ["Captain America: The First Avenger",2011,"film","Infinity",1,1],
+  ["The Avengers",2012,"film","Infinity",1,7],
+  ["Iron Man 3",2013,"film","Infinity",2,8],
+  ["Thor: The Dark World",2013,"film","Infinity",2,9],
+  ["Captain America: The Winter Soldier",2014,"film","Infinity",2,10],
+  ["Guardians of the Galaxy",2014,"film","Infinity",2,11],
+  ["Avengers: Age of Ultron",2015,"film","Infinity",2,13],
+  ["Ant-Man",2015,"film","Infinity",2,14],
+  ["Captain America: Civil War",2016,"film","Infinity",3,15],
+  ["Doctor Strange",2016,"film","Infinity",3,19],
+  ["Guardians of the Galaxy Vol. 2",2017,"film","Infinity",3,12],
+  ["Spider-Man: Homecoming",2017,"film","Infinity",3,18],
+  ["Thor: Ragnarok",2017,"film","Infinity",3,20],
+  ["Black Panther",2018,"film","Infinity",3,17],
+  ["Avengers: Infinity War",2018,"film","Infinity",3,22],
+  ["Ant-Man and the Wasp",2018,"film","Infinity",3,21],
+  ["Captain Marvel",2019,"film","Infinity",3,2],
+  ["Avengers: Endgame",2019,"film","Infinity",3,23],
+  ["Spider-Man: Far From Home",2019,"film","Infinity",3,24],
+  ["WandaVision",2021,"series","Multiverse",4,25],
+  ["The Falcon and the Winter Soldier",2021,"series","Multiverse",4,26],
+  ["Loki — Season 1",2021,"series","Multiverse",4,27],
+  ["Black Widow",2021,"film","Multiverse",4,16],
+  ["Shang-Chi and the Legend of the Ten Rings",2021,"film","Multiverse",4,28],
+  ["Eternals",2021,"film","Multiverse",4,29],
+  ["Hawkeye",2021,"series","Multiverse",4,31],
+  ["Spider-Man: No Way Home",2021,"film","Multiverse",4,30],
+  ["Moon Knight",2022,"series","Multiverse",4,32],
+  ["Doctor Strange in the Multiverse of Madness",2022,"film","Multiverse",4,33],
+  ["Ms. Marvel",2022,"series","Multiverse",4,34],
+  ["Thor: Love and Thunder",2022,"film","Multiverse",4,35],
+  ["She-Hulk: Attorney at Law",2022,"series","Multiverse",4,36],
+  ["Black Panther: Wakanda Forever",2022,"film","Multiverse",4,37],
+  ["Guardians of the Galaxy Vol. 3",2023,"film","Multiverse",5,38],
+  ["Secret Invasion",2023,"series","Multiverse",5,39],
+  ["Loki — Season 2",2023,"series","Multiverse",5,40],
+  ["The Marvels",2023,"film","Multiverse",5,41],
+  ["Echo",2024,"series","Multiverse",5,42],
+  ["Deadpool & Wolverine",2024,"film","Multiverse",5,43],
+  ["Agatha All Along",2024,"series","Multiverse",5,44],
+  ["Captain America: Brave New World",2025,"film","Multiverse",5,45],
+  ["Thunderbolts*",2025,"film","Multiverse",5,46],
+  ["Ironheart",2025,"series","Multiverse",5,47],
+  ["The Fantastic Four: First Steps",2025,"film","Multiverse",6,48]
+].map(function (r, i) {
+  return { title: r[0], year: r[1], kind: r[2], saga: r[3], phase: r[4], chrono: r[5], rel: i + 1 };
+});
+
+class Component extends DCLogic {
+  state = {
+    route: "home", homeVar: null, sel: null, q: "", aff: "All",
+    order: "release", saga: "All", kind: "all", tq: "", watched: {},
+    ov: null
+  };
+
+  componentDidMount() {
+    try {
+      const raw = localStorage.getItem("mui.watched");
+      if (raw) this.setState({ watched: JSON.parse(raw) });
+    } catch (e) {}
+  }
+
+  persist(w) {
+    try { localStorage.setItem("mui.watched", JSON.stringify(w)); } catch (e) {}
+  }
+
+  top() { try { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; } catch (e) {} }
+
+  nav(route) {
+    return (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ route: route, sel: null }); this.top(); };
+  }
+
+  open(c) {
+    return (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      const el = e && e.currentTarget;
+      const r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 10, height: 10 };
+      this.setState({ ov: { x: r.left, y: r.top, w: r.width, h: r.height, bg: c.ground, ac: c.accent, grow: false, fade: false } });
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        this.setState((s) => (s.ov ? { ov: Object.assign({}, s.ov, { grow: true }) } : null));
+      }));
+      setTimeout(() => { this.setState({ route: "detail", sel: c }); this.top(); }, 430);
+      setTimeout(() => { this.setState((s) => (s.ov ? { ov: Object.assign({}, s.ov, { fade: true }) } : null)); }, 500);
+      setTimeout(() => this.setState({ ov: null }), 950);
+    };
+  }
+
+  toggle(id) {
+    return (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      this.setState((s) => {
+        const w = Object.assign({}, s.watched);
+        if (w[id]) delete w[id]; else w[id] = 1;
+        this.persist(w);
+        return { watched: w };
+      });
+    };
+  }
+
+  overlayEl() {
+    const o = this.state.ov;
+    if (!o) return null;
+    const g = o.grow;
+    return React.createElement("div", {
+      style: {
+        position: "fixed", zIndex: 200, pointerEvents: "none",
+        left: g ? 0 : o.x + "px", top: g ? 0 : o.y + "px",
+        width: g ? "100vw" : o.w + "px", height: g ? "100vh" : o.h + "px",
+        background: o.bg, opacity: o.fade ? 0 : 1,
+        borderTop: "6px solid " + o.ac,
+        transition: "left 430ms cubic-bezier(.7,0,.15,1), top 430ms cubic-bezier(.7,0,.15,1), width 430ms cubic-bezier(.7,0,.15,1), height 430ms cubic-bezier(.7,0,.15,1), opacity 420ms ease 40ms"
+      }
+    });
+  }
+
+  renderVals() {
+    const s = this.state;
+    const p = this.props;
+    const siteName = p.siteName || "MARVEL UNIVERSE INDEX";
+    const cols = p.characterColumns || 4;
+    const gray = p.grayscalePortraits !== false;
+    const cellW = p.timelineDensity || 200;
+    const homeVar = s.homeVar || (p.homeDirection === "02 · Broadsheet" ? "b" : "a");
+
+    /* characters */
+    const affList = ["All", "Avengers", "Guardians of the Galaxy", "Wakanda", "Masters of the Mystic Arts", "Time Variance Authority"];
+    const affs = affList.map((a) => {
+      const on = s.aff === a;
+      return {
+        label: a, click: (e) => { e.preventDefault(); this.setState({ aff: a }); },
+        style: {
+          fontSize: "12px", padding: "6px 12px", whiteSpace: "nowrap", border: "1px solid var(--color-divider)",
+          background: on ? "var(--color-accent)" : "transparent",
+          color: on ? "var(--color-bg)" : "var(--color-text)", cursor: "pointer"
+        }
+      };
+    });
+    const ql = s.q.trim().toLowerCase();
+    const chars = C.filter((c) =>
+      (s.aff === "All" || c.affil === s.aff) &&
+      (!ql || (c.name + " " + c.alias).toLowerCase().indexOf(ql) >= 0)
+    ).map((c) => Object.assign({}, c, {
+      open: this.open(c),
+      slotId: "char-" + c.id,
+      slotLabel: c.name + " — portrait 3:4",
+      slotWrap: { position: "absolute", inset: 0, filter: gray ? "grayscale(1) contrast(1.08)" : "none" },
+      chip: { position: "absolute", left: 0, bottom: 0, width: "34px", height: "8px", background: c.accent }
+    }));
+
+    /* detail */
+    const sel = s.sel;
+    let d = {};
+    if (sel) {
+      d = {
+        dPage: { background: sel.ground, color: sel.ink, minHeight: "100vh" },
+        dBack: { color: sel.accent, textDecoration: "none", fontSize: "13px", fontFamily: "var(--font-heading)", fontWeight: 800 },
+        dMeta: { marginLeft: "auto", fontSize: "11px", letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.6 },
+        dKicker: { fontSize: "12px", letterSpacing: "0.18em", textTransform: "uppercase", color: sel.accent, marginBottom: "18px" },
+        dName: { margin: 0, fontSize: "clamp(52px,6.2vw,88px)", lineHeight: 0.9, letterSpacing: "-0.045em", textTransform: "uppercase", color: sel.ink },
+        dRule: { height: "6px", background: sel.accent, width: "180px", margin: "30px 0 26px" },
+        dBody: { margin: 0, fontSize: "17px", lineHeight: 1.55, maxWidth: "48ch", opacity: 0.82, textWrap: "pretty" },
+        dCell: { background: sel.ground, padding: "18px 20px" },
+        dCellLabel: { fontSize: "10px", letterSpacing: "0.12em", textTransform: "uppercase", opacity: 0.55, marginBottom: "6px" },
+        dCellValue: { fontFamily: "var(--font-heading)", fontWeight: 800, fontSize: "15px", lineHeight: 1.2 },
+        dBand: { background: sel.accent, color: sel.ground, padding: "26px 40px", overflow: "hidden", whiteSpace: "nowrap", animation: "wipeIn 700ms cubic-bezier(.16,1,.3,1) both" },
+        dBandType: { fontFamily: "var(--font-heading)", fontWeight: 800, fontSize: "58px", letterSpacing: "-0.04em", textTransform: "uppercase", opacity: 0.9 }
+      };
+      sel.heroSlot = "detail-" + sel.id;
+      sel.heroLabel = sel.name + " — full-bleed portrait";
+    }
+
+    /* watch order */
+    const tql = s.tq.trim().toLowerCase();
+    let list = T.filter((t) =>
+      (s.saga === "All" || t.saga === s.saga) &&
+      (s.kind === "all" || t.kind === s.kind) &&
+      (!tql || t.title.toLowerCase().indexOf(tql) >= 0)
+    );
+    list = list.slice().sort((a, b) => (s.order === "chrono" ? a.chrono - b.chrono : a.rel - b.rel));
+    const rows = list.map((t, i) => {
+      const on = !!s.watched[t.title];
+      return {
+        title: t.title,
+        sub: t.year + " · Phase " + t.phase,
+        kindLabel: t.kind === "film" ? "Film" : "Series",
+        above: i % 2 === 0, below: i % 2 === 1,
+        toggle: this.toggle(t.title),
+        cell: { width: cellW + "px", flex: "none", display: "flex", flexDirection: "column" },
+        tagStyle: {
+          fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", padding: "2px 8px",
+          background: t.kind === "film" ? "var(--color-accent-100)" : "var(--color-neutral-200)",
+          color: t.kind === "film" ? "var(--color-accent-800)" : "var(--color-neutral-800)"
+        },
+        dot: {
+          width: "18px", height: "18px", padding: 0, cursor: "pointer",
+          border: "2px solid var(--color-text)",
+          background: on ? "var(--color-accent)" : "var(--color-bg)",
+          borderColor: on ? "var(--color-accent)" : "var(--color-text)",
+          transform: "translateX(-2px)"
+        }
+      };
+    });
+    const wc = list.filter((t) => s.watched[t.title]).length;
+
+    return {
+      siteName,
+      goHome: this.nav("home"), goChars: this.nav("characters"), goOrder: this.nav("order"),
+      isHome: s.route === "home", isChars: s.route === "characters",
+      isDetail: s.route === "detail" && !!sel, isOrder: s.route === "order",
+      homeA: homeVar === "a", homeB: homeVar === "b",
+      setA: () => this.setState({ homeVar: "a" }), setB: () => this.setState({ homeVar: "b" }),
+
+      affs, chars, noChars: chars.length === 0,
+      q: s.q, setQ: (e) => this.setState({ q: e.target.value }),
+      gridStyle: { display: "grid", gridTemplateColumns: "repeat(" + cols + ",1fr)", gap: "28px" },
+
+      sel, dPage: d.dPage, dBack: d.dBack, dMeta: d.dMeta, dKicker: d.dKicker, dName: d.dName,
+      dRule: d.dRule, dBody: d.dBody, dCell: d.dCell, dCellLabel: d.dCellLabel,
+      dCellValue: d.dCellValue, dBand: d.dBand, dBandType: d.dBandType,
+
+      rows, noRows: rows.length === 0,
+      railStyle: { position: "relative", display: "flex", width: "max-content", minWidth: "100%", paddingTop: "8px" },
+      tq: s.tq, setTq: (e) => this.setState({ tq: e.target.value }),
+      ordRelease: s.order === "release", ordChrono: s.order === "chrono",
+      setRelease: () => this.setState({ order: "release" }), setChrono: () => this.setState({ order: "chrono" }),
+      sagaAll: s.saga === "All", sagaInf: s.saga === "Infinity", sagaMul: s.saga === "Multiverse",
+      setSagaAll: () => this.setState({ saga: "All" }), setSagaInf: () => this.setState({ saga: "Infinity" }), setSagaMul: () => this.setState({ saga: "Multiverse" }),
+      kindAll: s.kind === "all", kindFilm: s.kind === "film", kindShow: s.kind === "series",
+      setKindAll: () => this.setState({ kind: "all" }), setKindFilm: () => this.setState({ kind: "film" }), setKindShow: () => this.setState({ kind: "series" }),
+      resetWatched: (e) => { e.preventDefault(); this.persist({}); this.setState({ watched: {} }); },
+      watchedLabel: wc + " / " + list.length,
+      shownLabel: "Showing " + list.length + " of 48 titles",
+      progressStyle: { position: "absolute", left: 0, top: 0, bottom: 0, background: "var(--color-accent)", width: (list.length ? (wc / list.length) * 100 : 0) + "%", transition: "width 260ms ease" },
+      overlay: this.overlayEl()
+    };
+  }
+}
+
+</script>
+</body>
+</html>
