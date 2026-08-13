@@ -12,11 +12,9 @@ export const metadata: Metadata = {
 export default function OrderPage() {
   return (
     <>
-      <PageHeader
-        overline={`La ligne · ${WORKS.length} titres`}
-        title="Ordre de visionnage"
-        lead="Une seule ligne, lue de gauche à droite. Basculez entre l'ordre de sortie, la chronologie interne de l'univers et le parcours essentiel. Connectez-vous pour cocher ce que vous avez vu."
-      />
+      {/* Sans chapeau : le décor pesait un tiers du premier écran. Ce que
+          fait chaque mode est expliqué au survol, dans la barre d'outils. */}
+      <PageHeader overline={`La ligne · ${WORKS.length} titres`} title="Ordre de visionnage" />
       <OrderExplorer />
     </>
   );

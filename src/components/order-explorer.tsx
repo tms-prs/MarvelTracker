@@ -5,7 +5,7 @@ import { useAuth } from "@/components/auth-provider";
 import { Poster } from "@/components/poster";
 import { WatchToggle } from "@/components/watch-toggle";
 import { Btn, Meter, SearchField, Seg, Tag } from "@/components/ui";
-import { useWatchlist } from "@/hooks/use-watchlist";
+import { useWatched } from "@/hooks/use-watched";
 import { PHASES, SAGAS, WORKS } from "@/data/catalog";
 import { overview, runtimeLabel } from "@/lib/media";
 import type { Work } from "@/data/types";
@@ -42,6 +42,63 @@ const KIND_LABEL: Record<Work["kind"], string> = {
 /** Largeur d'une cellule de la ligne — la « densité » du mockup. */
 const CELL_WIDTH = 210;
 
+/**
+ * Choix du parcours : le contrôle principal de la page, donc toujours visible.
+ *
+ * L'explication de chaque mode passe par une infobulle au survol ou à la prise
+ * de focus clavier, plutôt que par un paragraphe permanent qui pesait lourd à
+ * l'arrivée. `Seg` ne peut pas la porter : les primitives de `ui.tsx` sont
+ * sans hooks pour rester utilisables côté serveur.
+ */
+function ModeSwitch({
+  value,
+  onChange,
+}: {
+  value: OrderMode;
+  onChange: (id: OrderMode) => void;
+}) {
+  const [hint, setHint] = useState<OrderMode | null>(null);
+  const helped = ORDER_MODES.find((item) => item.id === hint);
+
+  return (
+    <div className="relative flex items-center gap-2.5" onMouseLeave={() => setHint(null)}>
+      <span className="kicker text-neutral-700">Ordre</span>
+      <div className="inline-flex border border-divider">
+        {ORDER_MODES.map((option) => {
+          const active = option.id === value;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => onChange(option.id)}
+              onMouseEnter={() => setHint(option.id)}
+              onFocus={() => setHint(option.id)}
+              onBlur={() => setHint(null)}
+              aria-pressed={active}
+              aria-describedby={hint === option.id ? "ordre-aide" : undefined}
+              className={`whitespace-nowrap border-l border-divider px-3 py-[7px] text-[13px] transition first:border-l-0 ${
+                active ? "bg-accent text-ground" : "hover:bg-ink/7"
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {helped && (
+        <p
+          id="ordre-aide"
+          role="tooltip"
+          className="absolute left-0 top-full z-40 mt-1.5 w-[330px] bg-ink px-3 py-2.5 text-[12px] leading-relaxed text-ground"
+        >
+          {helped.help}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function OrderExplorer() {
   const [mode, setMode] = useState<OrderMode>("release");
   const [saga, setSaga] = useState<SagaFilter>("all");
@@ -49,7 +106,8 @@ export function OrderExplorer() {
   const [view, setView] = useState<ViewMode>("rail");
   const [hideWatched, setHideWatched] = useState(false);
   const [query, setQuery] = useState("");
-  const { isWatched, markMany, ready, countIn } = useWatchlist();
+  const [panelOpen, setPanelOpen] = useState(false);
+  const { isWatched, markMany, ready, countIn } = useWatched();
   const { account, openAuth } = useAuth();
 
   const ordered = useMemo(() => {
@@ -74,7 +132,18 @@ export function OrderExplorer() {
   const trackable = ordered.filter((work) => !work.upcoming).map((work) => work.id);
   const seen = ready ? countIn(trackable) : 0;
   const percent = trackable.length ? Math.round((seen / trackable.length) * 100) : 0;
-  const activeMode = ORDER_MODES.find((item) => item.id === mode)!;
+
+  // Le mode de tri n'est pas compté : il est déjà visible dans la barre, et
+  // « Vue » ne filtre rien. Seuls les réglages cachés méritent la pastille.
+  const activeFilters =
+    (saga !== "all" ? 1 : 0) + (kind !== "all" ? 1 : 0) + (hideWatched ? 1 : 0) + (query.trim() ? 1 : 0);
+
+  const resetFilters = () => {
+    setSaga("all");
+    setKind("all");
+    setHideWatched(false);
+    setQuery("");
+  };
 
   // Comme partout : sans compte, l'action ouvre la connexion au lieu d'écrire.
   const mark = (watched: boolean) => {
@@ -87,80 +156,119 @@ export function OrderExplorer() {
 
   return (
     <div className="flex flex-col">
-      {/* ── Barre de progression du parcours ──────────────────────── */}
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6 border-b-2 border-divider px-5 py-6 sm:px-10">
-        <p className="max-w-[62ch] text-sm leading-relaxed text-neutral-700 text-pretty">
-          {activeMode.help}
-        </p>
-        <div className="w-full max-w-[280px]">
-          <div className="kicker mb-1.5 flex justify-between text-neutral-700">
-            <span>Vu</span>
-            <span>
-              {seen} / {trackable.length} · {percent} %
+      {/* ── Barre d'outils : le choix principal, le reste est replié ──
+          Collante sous la barre de navigation (`--header-h`) pour rester
+          atteignable en descendant toute la vue Liste. Pas avant
+          `md` : sur un téléphone, panneau déplié, elle mangerait la moitié de
+          l'écran au défilement. */}
+      <div className="z-30 border-b-2 border-divider bg-ground md:sticky md:top-[var(--header-h)]">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3 sm:px-10">
+          <ModeSwitch value={mode} onChange={setMode} />
+
+          <button
+            type="button"
+            onClick={() => setPanelOpen((open) => !open)}
+            aria-expanded={panelOpen}
+            className={`inline-flex items-center gap-2 border px-3 py-[7px] text-[13px] transition ${
+              panelOpen || activeFilters > 0
+                ? "border-accent text-accent"
+                : "border-divider hover:bg-ink/7"
+            }`}
+          >
+            <svg
+              viewBox="0 0 20 20"
+              className={`size-3.5 transition-transform duration-200 ${panelOpen ? "rotate-180" : ""}`}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.5}
+              aria-hidden
+            >
+              <path d="m4 7 6 6 6-6" />
+            </svg>
+            Filtres
+            {activeFilters > 0 && (
+              <span className="grid size-[18px] place-items-center bg-accent text-[11px] font-extrabold text-ground">
+                {activeFilters}
+              </span>
+            )}
+          </button>
+
+          {/* Progression, en une seule ligne compacte. */}
+          <div className="ml-auto flex items-center gap-3">
+            <span className="kicker whitespace-nowrap text-neutral-700">
+              {seen} / {trackable.length}
             </span>
-          </div>
-          <Meter percent={percent} label="Progression sur ce parcours" />
-          <div className="mt-2.5 flex gap-4">
-            <Btn tone="ghost" onClick={() => mark(true)}>
-              Tout cocher
-            </Btn>
-            <Btn tone="ghost" onClick={() => mark(false)}>
-              Tout décocher
-            </Btn>
+            <Meter percent={percent} label="Progression sur ce parcours" className="w-[110px]" />
+            <span className="kicker w-9 shrink-0 text-right text-neutral-700">{percent} %</span>
           </div>
         </div>
-      </div>
 
-      {/* ── Filtres ──────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-x-7 gap-y-4 border-b-2 border-divider px-5 py-4 sm:px-10">
-        <Seg label="Ordre" options={ORDER_MODES} value={mode} onChange={setMode} />
-        <Seg
-          label="Saga"
-          options={[
-            { id: "all" as SagaFilter, label: "Toutes" },
-            { id: "infinity" as SagaFilter, label: "Infini" },
-            { id: "multiverse" as SagaFilter, label: "Multivers" },
-          ]}
-          value={saga}
-          onChange={setSaga}
-        />
-        <Seg
-          label="Type"
-          options={[
-            { id: "all" as KindFilter, label: "Tout" },
-            { id: "film" as KindFilter, label: "Films" },
-            { id: "serie" as KindFilter, label: "Séries" },
-          ]}
-          value={kind}
-          onChange={setKind}
-        />
-        <Seg
-          label="Vue"
-          options={[
-            { id: "rail" as ViewMode, label: "Ligne" },
-            { id: "list" as ViewMode, label: "Liste" },
-          ]}
-          value={view}
-          onChange={setView}
-        />
+        {panelOpen && (
+          <div className="animate-rise flex flex-wrap items-center gap-x-7 gap-y-4 border-t border-divider px-5 py-4 sm:px-10">
+            <Seg
+              label="Saga"
+              options={[
+                { id: "all" as SagaFilter, label: "Toutes" },
+                { id: "infinity" as SagaFilter, label: "Infini" },
+                { id: "multiverse" as SagaFilter, label: "Multivers" },
+              ]}
+              value={saga}
+              onChange={setSaga}
+            />
+            <Seg
+              label="Type"
+              options={[
+                { id: "all" as KindFilter, label: "Tout" },
+                { id: "film" as KindFilter, label: "Films" },
+                { id: "serie" as KindFilter, label: "Séries" },
+              ]}
+              value={kind}
+              onChange={setKind}
+            />
+            <Seg
+              label="Vue"
+              options={[
+                { id: "rail" as ViewMode, label: "Ligne" },
+                { id: "list" as ViewMode, label: "Liste" },
+              ]}
+              value={view}
+              onChange={setView}
+            />
 
-        <label className="flex cursor-pointer items-center gap-2 text-[13px]">
-          <input
-            type="checkbox"
-            checked={hideWatched}
-            onChange={(event) => setHideWatched(event.target.checked)}
-            className="size-4 appearance-none border-2 border-divider bg-surface checked:border-accent checked:bg-accent"
-          />
-          Masquer ce que j&apos;ai vu
-        </label>
+            <label className="flex cursor-pointer items-center gap-2 text-[13px]">
+              <input
+                type="checkbox"
+                checked={hideWatched}
+                onChange={(event) => setHideWatched(event.target.checked)}
+                className="size-4 appearance-none border-2 border-divider bg-surface checked:border-accent checked:bg-accent"
+              />
+              Masquer ce que j&apos;ai vu
+            </label>
 
-        <SearchField
-          label="Rechercher un titre"
-          value={query}
-          onChange={setQuery}
-          placeholder="Rechercher un titre"
-          className="ml-auto w-[220px]"
-        />
+            <SearchField
+              label="Rechercher un titre"
+              value={query}
+              onChange={setQuery}
+              placeholder="Rechercher un titre"
+              className="w-[220px]"
+            />
+
+            <div className="ml-auto flex items-center gap-4">
+              {activeFilters > 0 && (
+                <Btn tone="ghost" onClick={resetFilters}>
+                  Réinitialiser
+                </Btn>
+              )}
+              <span className="h-4 w-px bg-divider" aria-hidden />
+              <Btn tone="ghost" onClick={() => mark(true)}>
+                Tout cocher
+              </Btn>
+              <Btn tone="ghost" onClick={() => mark(false)}>
+                Tout décocher
+              </Btn>
+            </div>
+          </div>
+        )}
       </div>
 
       {visible.length === 0 ? (
@@ -289,7 +397,7 @@ function RailLabel({
 /** Ligne de la vue « Liste » : affiche, métadonnées, note chronologique, synopsis. */
 function WorkRow({ work, position, mode }: { work: Work; position: number; mode: OrderMode }) {
   const [open, setOpen] = useState(false);
-  const { isWatched, ready } = useWatchlist();
+  const { isWatched, ready } = useWatched();
   const watched = ready && isWatched(work.id);
   const synopsis = overview(work.id);
   const phase = PHASES.find((item) => item.id === work.phase);
