@@ -165,6 +165,18 @@ export function OrderExplorer() {
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3 sm:px-10">
           <ModeSwitch value={mode} onChange={setMode} />
 
+          {/* La bascule Ligne / Liste reste dans la barre : elle ne filtre rien,
+              c'est un changement d'affichage qu'on veut atteindre d'un clic. */}
+          <Seg
+            label="Vue"
+            options={[
+              { id: "rail" as ViewMode, label: "Ligne" },
+              { id: "list" as ViewMode, label: "Liste" },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+
           <button
             type="button"
             onClick={() => setPanelOpen((open) => !open)}
@@ -225,16 +237,6 @@ export function OrderExplorer() {
               value={kind}
               onChange={setKind}
             />
-            <Seg
-              label="Vue"
-              options={[
-                { id: "rail" as ViewMode, label: "Ligne" },
-                { id: "list" as ViewMode, label: "Liste" },
-              ]}
-              value={view}
-              onChange={setView}
-            />
-
             <label className="flex cursor-pointer items-center gap-2 text-[13px]">
               <input
                 type="checkbox"
