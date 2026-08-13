@@ -104,15 +104,60 @@ create policy "watchlist_delete_own" on public.watchlist
 -- Le pseudonyme arrive dans les métadonnées du signUp. Si le trigger échoue
 -- (pseudo déjà pris, format invalide), toute la transaction est annulée :
 -- pas de compte orphelin sans profil.
+--
+-- Une inscription Google, elle, n'en fournit aucun : le formulaire OAuth ne
+-- demande rien. Le trigger en fabrique donc un à partir du nom Google ou de
+-- l'adresse, nettoyé au format autorisé et suffixé jusqu'à être libre. Sans
+-- cela la contrainte `not null` annulerait la création du compte et la
+-- connexion Google échouerait avec « Database error saving new user ».
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  chosen text := nullif(trim(new.raw_user_meta_data->>'username'), '');
+  base text;
+  suffix int := 0;
 begin
-  insert into public.profiles (id, username)
-  values (new.id, new.raw_user_meta_data->>'username');
+  if chosen is null then
+    base := lower(regexp_replace(
+      coalesce(
+        nullif(new.raw_user_meta_data->>'name', ''),
+        nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+        'membre'
+      ),
+      '[^A-Za-z0-9_-]', '', 'g'
+    ));
+    -- Garde de la marge pour le suffixe : le format impose 3 à 24 caractères.
+    base := left(base, 18);
+    if length(base) < 3 then
+      base := 'membre';
+    end if;
+
+    chosen := base;
+    while exists (
+      select 1 from public.profiles where lower(username) = chosen
+    ) loop
+      suffix := suffix + 1;
+      chosen := base || suffix::text;
+    end loop;
+  end if;
+
+  insert into public.profiles (id, username) values (new.id, chosen);
+
+  -- Le pseudonyme doit aussi vivre dans les métadonnées du compte : c'est là
+  -- que la session le lit, sans requête. Sans cette recopie, un compte Google
+  -- s'afficherait « Compte » partout.
+  if new.raw_user_meta_data->>'username' is distinct from chosen then
+    update auth.users
+       set raw_user_meta_data =
+             coalesce(raw_user_meta_data, '{}'::jsonb)
+             || jsonb_build_object('username', chosen)
+     where id = new.id;
+  end if;
+
   return new;
 end;
 $$;

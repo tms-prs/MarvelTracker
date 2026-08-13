@@ -39,6 +39,12 @@ Accounts need `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in 
 serves every public page** — only sign-in is unavailable, and the dialog says so. Keep it that way:
 never make a public page depend on the session.
 
+Google sign-in additionally needs, in the Supabase dashboard: the Google provider enabled with a
+client id/secret from a Google Cloud OAuth client, that client's « Authorized redirect URI » set to
+`https://<ref>.supabase.co/auth/v1/callback`, and `http://localhost:3000/**` plus the Vercel domain
+listed under Authentication → URL Configuration → Redirect URLs. Missing any of it fails at Google or
+at the redirect back, not at build time.
+
 Playwright MCP writes screenshots to the repo root and to `.playwright-mcp/`. Delete them when you
 are done — only `.playwright-mcp/` is gitignored.
 
@@ -52,7 +58,7 @@ not a comic-book pastiche.
 
 Pages: `/` (masthead + modular grid), `/ordre` (the horizontal line, plus a detailed list view),
 `/heros` (filterable index), `/heros/[slug]` (per-character page in an inverted palette),
-`/profil` (avatar, four stats, three poster strips — the only private route).
+`/profil` (avatar, editable pseudonym, four stats, three poster strips — the only private route).
 
 ### Two hand-curated datasets drive everything
 
@@ -102,7 +108,7 @@ as a single-line object literal or the script will skip it.
 
 ### Accounts
 
-Supabase Auth (e-mail + password) holds the accounts; `supabase/schema.sql` is the whole backend and
+Supabase Auth (e-mail + password, or Google) holds the accounts; `supabase/schema.sql` is the whole backend and
 is meant to be pasted into the project's SQL editor — it is idempotent, so re-run the whole file
 after any change to it. Three tables, all under RLS: `profiles` (the unique pseudonym, created by an
 `on auth.users` trigger from the signUp metadata), `watched` and `watchlist` (both `user_id` +
@@ -112,9 +118,28 @@ browser by design. Never add the `service_role` key to this project.
 `work_id` has no foreign key on purpose: the catalog lives in `src/data/catalog.ts`, so adding a work
 never needs a migration.
 
+**Google accounts arrive without a pseudonym** — the OAuth screen asks for nothing — so
+`handle_new_user` invents one from the Google display name or the e-mail's local part, strips it to
+the CHECK's character set and suffixes it until free. It then copies the result back into
+`auth.users.raw_user_meta_data`, because the session reads the display name from the metadata and a
+Google account would otherwise show as « Compte » everywhere. Do not weaken that copy: the profile row
+alone is not enough. GoTrue mints the first token before the trigger's write lands, so `AuthProvider`
+also asks for one fresh token (once) when a session arrives with no `username` in its metadata.
+
+`src/app/auth/callback/route.ts` is the OAuth return: it exchanges the one-time `code` for a session
+server-side, so the cookies the middleware later refreshes are set by the server. It is the only route
+handler in the project — it renders nothing, so static generation is untouched. Its `?next=` is
+filtered to internal paths; keep that filter or the route becomes an open redirect. On any failure it
+sends the user to `/?connexion=echec`, which `AuthProvider` turns into an open dialog carrying an
+error, the same way `connexion=requise` opens an empty one.
+
 Display name and avatar live in the account's **user metadata**, not in `profiles`: they come back
 with the session, so showing them costs no query. `profiles` exists solely to enforce pseudonym
-uniqueness. The avatar is a hero slug (`avatar_hero`) — no file is hosted anywhere, and adding photo
+uniqueness — which makes renaming a **two-write operation**, `profiles` first and metadata second
+(`renameAccount`). That order is the point: only the table can refuse a taken name, and letting the
+metadata win would leave the screen claiming a pseudonym the base never granted. Map PostgREST
+`23505` to « déjà pris » rather than pre-checking with `username_available`, which two simultaneous
+renames would both pass. The avatar is a hero slug (`avatar_hero`) — no file is hosted anywhere, and adding photo
 upload later means Supabase Storage, not a schema change.
 
 Auth runs entirely in the browser (`src/components/auth-provider.tsx` over
@@ -185,6 +210,9 @@ The non-negotiables, all enforced in `src/app/globals.css`:
   watchlist toggle and **nothing else** — the red already means "seen", so a work sitting in both
   states needed a second colour to stay readable on one poster. It always takes ink on top, never
   ground: white on that yellow fails contrast. Do not spend it on anything but that toggle.
+  The other exception is the Google « G » in `auth-dialog.tsx`, whose four brand colours may not be
+  altered by their terms of use. It is a third-party mark, not a site colour — do not derive anything
+  from it.
 - **Zero corner radius anywhere.** The `--radius-*` scale is 0 so a stray `rounded-md` is harmless,
   but never write one, and never use `rounded-full`.
 - Sections are separated by **2px** rules (`border-divider`), never by whitespace or hairlines.
@@ -294,8 +322,9 @@ transition. Keep new work in server components unless it needs one of those.
 `profil/page.tsx` builds `AVATAR_CHOICES` (slug, name, image URL) server-side for the same reason
 `heros/page.tsx` slims its list: a client component must never import `@/data/heroes`.
 
-`src/middleware.ts` is the only server-side code that runs per request. Adding session reads anywhere
-else (a layout, a page) would deopt static generation across the site.
+`src/middleware.ts` and `src/app/auth/callback/route.ts` are the only server-side code that runs per
+request, and the callback only on the OAuth return. Adding session reads anywhere else (a layout, a
+page) would deopt static generation across the site.
 
 `hero-index` is fed a **slimmed** list from `heros/page.tsx` (`IndexHero` / `HeroCardData`) instead of
 importing `src/data/heroes.ts`, which would ship every hero story to the browser. `hero-card` takes

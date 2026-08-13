@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AvatarPicker, type AvatarChoice } from "@/components/avatar-picker";
 import { useAuth } from "@/components/auth-provider";
+import { USERNAME_MAX } from "@/lib/auth-rules";
 
 export interface BannerStat {
   value: React.ReactNode;
@@ -101,9 +102,7 @@ export function ProfileBanner({
             </button>
 
             <div className="text-center">
-              <p className="text-[26px] font-extrabold leading-none tracking-[-0.03em] text-ground">
-                {account?.username ?? "Profil"}
-              </p>
+              <UsernameField />
               <p className="kicker mt-2 text-ground/85">Votre progression, à vous seul</p>
             </div>
           </div>
@@ -114,6 +113,112 @@ export function ProfileBanner({
 
       <AvatarPicker heroes={heroes} open={picking} onClose={() => setPicking(false)} />
     </>
+  );
+}
+
+/**
+ * Le pseudonyme, cliquable pour être changé sur place.
+ *
+ * Édition en ligne plutôt qu'une fenêtre : c'est un seul champ, et la fenêtre
+ * cacherait justement ce qu'on est en train de renommer. Rien n'est écrit tant
+ * que « Enregistrer » n'est pas actionné ; Échap referme sans toucher à rien.
+ *
+ * Les primitives de `ui.tsx` ne servent pas ici pour la même raison que
+ * `StatPair` : leurs gris sont calibrés pour le fond clair et se perdraient sur
+ * le dégradé.
+ */
+function UsernameField() {
+  const { account, renameAccount } = useAuth();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (editing) input.current?.select();
+  }, [editing]);
+
+  if (!account) {
+    return (
+      <p className="text-[26px] font-extrabold leading-none tracking-[-0.03em] text-ground">
+        Profil
+      </p>
+    );
+  }
+
+  const open = () => {
+    setValue(account.username);
+    setError(null);
+    setEditing(true);
+  };
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+
+    setBusy(true);
+    const message = await renameAccount(value);
+    setBusy(false);
+
+    if (message) setError(message);
+    else setEditing(false);
+  };
+
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        onClick={open}
+        title="Modifier le pseudonyme"
+        className="text-[26px] font-extrabold leading-none tracking-[-0.03em] text-ground underline decoration-ground/40 decoration-2 underline-offset-[6px] transition hover:decoration-ground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ground"
+      >
+        {account.username}
+        <span className="sr-only"> — modifier le pseudonyme</span>
+      </button>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col items-center gap-3">
+      <input
+        ref={input}
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setEditing(false);
+        }}
+        maxLength={USERNAME_MAX}
+        autoCapitalize="none"
+        spellCheck={false}
+        aria-label="Pseudonyme"
+        aria-invalid={error ? true : undefined}
+        className="w-[280px] border-2 border-ground bg-ground px-3 py-1.5 text-center text-[26px] font-extrabold leading-none tracking-[-0.03em] text-ink caret-accent outline-none"
+      />
+
+      <div className="flex items-center gap-2">
+        <button
+          type="submit"
+          disabled={busy}
+          className="bg-ground px-4 py-2 text-[13px] font-extrabold text-ink transition hover:bg-ground/85 disabled:cursor-not-allowed disabled:opacity-45"
+        >
+          {busy ? "Un instant…" : "Enregistrer"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setEditing(false)}
+          className="border-2 border-ground/60 px-4 py-2 text-[13px] font-extrabold text-ground transition hover:border-ground"
+        >
+          Annuler
+        </button>
+      </div>
+
+      {error && (
+        <p role="alert" className="max-w-[280px] bg-ground px-3 py-2 text-[12px] leading-snug text-accent-800">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 
