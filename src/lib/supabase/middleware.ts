@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isAuthConfigured } from "./config";
 
 /** Routes réservées aux comptes. Tout le reste du site est public. */
-const PRIVATE_PREFIXES = ["/ma-liste"];
+const PRIVATE_PREFIXES = ["/profil"];
 
 /**
  * Rafraîchit la session à chaque navigation et referme les routes privées.

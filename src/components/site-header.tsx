@@ -12,7 +12,7 @@ const PUBLIC_LINKS = [
 ];
 
 /** Réservé aux comptes : absent de la navigation tant qu'on n'est pas connecté. */
-const PRIVATE_LINKS = [{ href: "/ma-liste", label: "Ma liste" }];
+const PRIVATE_LINKS = [{ href: "/profil", label: "Profil" }];
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -26,8 +26,10 @@ export function SiteHeader() {
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
+  // `min-h-[var(--header-h)]` (bordure comprise, box-sizing border-box) fige la
+  // hauteur de la barre : les barres d'outils collantes des pages s'y accrochent.
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-divider bg-ground">
+    <header className="sticky top-0 z-40 min-h-[var(--header-h)] border-b-2 border-divider bg-ground">
       <div className="flex items-center gap-6 px-5 py-3.5 sm:px-10 lg:gap-8">
         <Link
           href="/"

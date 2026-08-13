@@ -13,7 +13,7 @@ export function FooterNav() {
   const links = [
     { href: "/ordre", label: "Ordre" },
     { href: "/heros", label: "Héros" },
-    ...(account ? [{ href: "/ma-liste", label: "Ma liste" }] : []),
+    ...(account ? [{ href: "/profil", label: "Profil" }] : []),
   ];
 
   return (

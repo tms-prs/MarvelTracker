@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { HeroCard } from "@/components/hero-card";
-import { MyListCta } from "@/components/my-list-cta";
+import { ProfileCta } from "@/components/profile-cta";
 import { BtnLink, Kicker, SectionHead, StatCell, Tag } from "@/components/ui";
 import { WorkCard } from "@/components/work-card";
 import { PHASES, RELEASED_WORKS, SAGAS, WORKS, getWorks } from "@/data/catalog";
@@ -314,7 +314,7 @@ export default function HomePage() {
         <h2 className="display-2 max-w-[18ch] text-balance">
           {WORKS.length} titres. Trois ordres. Commencez où vous voulez.
         </h2>
-        <MyListCta />
+        <ProfileCta />
       </section>
     </div>
   );
