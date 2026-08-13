@@ -70,9 +70,10 @@ export const WORKS: Work[] = [
   // ── Phase 6 ──────────────────────────────────────────────────────────
   { id: "fantastic-four-first-steps", title: "Les Quatre Fantastiques : Premiers Pas", searchTitle: "The Fantastic Four: First Steps", year: 2025, releaseDate: "2025-07-25", kind: "film", phase: 6, release: 53, chrono: 54, chronoNote: "Se déroule dans un univers parallèle rétro-futuriste.", essential: true },
   { id: "wonder-man", title: "Wonder Man", year: 2026, releaseDate: "2026-01-27", kind: "serie", phase: 6, release: 54, chrono: 53, episodes: 8 },
-  { id: "spider-man-brand-new-day", title: "Spider-Man: Brand New Day", year: 2026, releaseDate: "2026-07-31", kind: "film", phase: 6, release: 55, chrono: 55, essential: true },
-  { id: "avengers-doomsday", title: "Avengers: Doomsday", year: 2026, releaseDate: "2026-12-18", kind: "film", phase: 6, release: 56, chrono: 56, upcoming: true, essential: true },
-  { id: "avengers-secret-wars", title: "Avengers: Secret Wars", year: 2027, releaseDate: "2027-12-17", kind: "film", phase: 6, release: 57, chrono: 57, upcoming: true, essential: true },
+  { id: "punisher-one-last-kill", title: "The Punisher: One Last Kill", year: 2026, releaseDate: "2026-05-12", kind: "special", phase: 6, release: 55, chrono: 55 },
+  { id: "spider-man-brand-new-day", title: "Spider-Man: Brand New Day", year: 2026, releaseDate: "2026-07-31", kind: "film", phase: 6, release: 56, chrono: 56, essential: true },
+  { id: "avengers-doomsday", title: "Avengers: Doomsday", year: 2026, releaseDate: "2026-12-18", kind: "film", phase: 6, release: 57, chrono: 57, upcoming: true, essential: true },
+  { id: "avengers-secret-wars", title: "Avengers: Secret Wars", year: 2027, releaseDate: "2027-12-17", kind: "film", phase: 6, release: 58, chrono: 58, upcoming: true, essential: true },
 ];
 
 export const WORK_BY_ID: ReadonlyMap<string, Work> = new Map(

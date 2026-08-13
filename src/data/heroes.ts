@@ -834,6 +834,30 @@ export const HEROES: Hero[] = [
     leadIn: ["echo"],
     appearsIn: ["hawkeye", "daredevil-born-again"],
   },
+  {
+    slug: "punisher",
+    name: "The Punisher",
+    realName: "Frank Castle",
+    category: "rue",
+    tagline: "Il ne remet personne à la justice.",
+    story: [
+      "Frank Castle est un ancien Marine rentré du front pour retrouver sa famille, avant qu'une fusillade entre criminels ne la lui prenne. La justice classe l'affaire ; lui décide de ne pas la classer.",
+      "Il n'a aucun pouvoir : de la discipline militaire, un arsenal et une méthode. Là où Daredevil s'interdit de tuer, Castle considère cette ligne comme un luxe, ce qui en fait autant un allié encombrant qu'un adversaire pour les autres justiciers de New York.",
+      "Le crâne peint sur son gilet n'est pas un symbole d'espoir mais un avertissement. Le personnage est écrit comme un homme en deuil permanent plus que comme un héros, et la série de films et de séries qui l'entoure ne cherche jamais à lui donner raison.",
+    ],
+    powers: [
+      "Entraînement des Marines",
+      "Armes à feu et explosifs",
+      "Combat rapproché",
+      "Endurance et volonté hors norme",
+    ],
+    firstAppearance: "Daredevil: Born Again (2025)",
+    theme: { from: "#3f3f46", to: "#0c0a09", accent: "#d4d4d8" },
+    signature: "punisher-one-last-kill",
+    still: "/minxpVCPtffeMQvYCDLWun0gvvG.jpg",
+    leadIn: ["punisher-one-last-kill"],
+    appearsIn: ["daredevil-born-again", "spider-man-brand-new-day"],
+  },
 
   // ── La relève ────────────────────────────────────────────────────────
   {
