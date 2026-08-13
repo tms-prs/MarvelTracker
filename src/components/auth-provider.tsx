@@ -3,13 +3,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { isAuthConfigured } from "@/lib/supabase/config";
-import { discardLegacyStorage, setUser } from "@/lib/watchlist";
+import { discardLegacyStorage, setUser as setWatchedUser } from "@/lib/watched";
+import { setUser as setWatchlistUser } from "@/lib/watchlist";
 import { validateEmail, validatePassword, validateUsername } from "@/lib/auth-rules";
 
 export interface Account {
   id: string;
   email: string;
   username: string;
+  /** Slug du héros servant d'avatar, `null` tant que rien n'est choisi. */
+  avatarHero: string | null;
 }
 
 export type AuthMode = "signin" | "signup";
@@ -27,6 +30,8 @@ interface AuthApi {
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (username: string, email: string, password: string) => Promise<string | null>;
   signOut: () => Promise<void>;
+  /** Choisit le héros servant d'avatar, ou `null` pour revenir à l'emblème. */
+  chooseAvatar: (slug: string | null) => Promise<string | null>;
 }
 
 const AuthContext = createContext<AuthApi | null>(null);
@@ -37,13 +42,20 @@ export function useAuth(): AuthApi {
   return context;
 }
 
-/** Le pseudonyme est posé dans les métadonnées au moment de l'inscription. */
+/**
+ * Pseudonyme et avatar vivent dans les métadonnées du compte : le premier y est
+ * posé à l'inscription, le second par `chooseAvatar`. Les lire ici évite une
+ * requête sur `profiles` à chaque chargement de page — cette table ne sert qu'à
+ * garantir l'unicité du pseudonyme.
+ */
 function toAccount(user: { id: string; email?: string; user_metadata?: Record<string, unknown> }): Account {
   const username = user.user_metadata?.username;
+  const avatar = user.user_metadata?.avatar_hero;
   return {
     id: user.id,
     email: user.email ?? "",
     username: typeof username === "string" && username ? username : "Compte",
+    avatarHero: typeof avatar === "string" && avatar ? avatar : null,
   };
 }
 
@@ -67,8 +79,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const client = getBrowserClient();
 
+    // Les deux stores suivent la session : ils se chargent à la connexion et
+    // se vident à la déconnexion.
+    const attach = (id: string | null) => {
+      setWatchedUser(client, id);
+      setWatchlistUser(client, id);
+    };
+
     if (!client) {
-      setUser(null, null);
+      attach(null);
       setReady(true);
       return;
     }
@@ -85,7 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const next = !error && data.user ? toAccount(data.user) : null;
       setAccount(next);
-      setUser(client, next?.id ?? null);
+      attach(next?.id ?? null);
       setReady(true);
     });
 
@@ -95,7 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!active) return;
       const next = session?.user ? toAccount(session.user) : null;
       setAccount(next);
-      setUser(client, next?.id ?? null);
+      attach(next?.id ?? null);
       setReady(true);
     });
 
@@ -211,7 +230,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!client) return;
     await client.auth.signOut();
     setAccount(null);
-    setUser(null, null);
+    setWatchedUser(null, null);
+    setWatchlistUser(null, null);
+  }, []);
+
+  /**
+   * Enregistre le héros choisi comme avatar. Passe par les métadonnées du
+   * compte : `onAuthStateChange` renvoie ensuite un événement `USER_UPDATED`,
+   * donc l'affichage se met à jour sans requête ni rechargement.
+   */
+  const chooseAvatar = useCallback(async (slug: string | null) => {
+    const client = getBrowserClient();
+    if (!client) return NOT_CONFIGURED;
+
+    const { data, error } = await client.auth.updateUser({ data: { avatar_hero: slug } });
+    if (error) {
+      console.error("Avatar non enregistré :", error.message);
+      return "L'avatar n'a pas pu être enregistré.";
+    }
+    if (data.user) setAccount(toAccount(data.user));
+    return null;
   }, []);
 
   const api = useMemo<AuthApi>(
@@ -225,8 +263,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signIn,
       signUp,
       signOut,
+      chooseAvatar,
     }),
-    [account, ready, mode, openAuth, closeAuth, signIn, signUp, signOut],
+    [account, ready, mode, openAuth, closeAuth, signIn, signUp, signOut, chooseAvatar],
   );
 
   // `AuthDialog` est monté par le layout, pas ici : il consomme `useAuth`, et

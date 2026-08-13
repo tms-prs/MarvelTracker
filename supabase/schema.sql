@@ -69,6 +69,37 @@ drop policy if exists "watched_delete_own" on public.watched;
 create policy "watched_delete_own" on public.watched
   for delete using (auth.uid() = user_id);
 
+-- ── Watchlist ─────────────────────────────────────────────────────────
+-- « À regarder plus tard », distinct de `watched` qui dit ce qui est déjà vu.
+-- Une œuvre peut être dans les deux : la page Profil considère qu'être vue
+-- l'emporte, ce qui rend le décochage réversible sans perdre la mise de côté.
+create table if not exists public.watchlist (
+  user_id uuid not null references auth.users on delete cascade,
+  work_id text not null,
+  added_at timestamptz not null default now(),
+  primary key (user_id, work_id)
+);
+
+create index if not exists watchlist_user_idx on public.watchlist (user_id);
+
+alter table public.watchlist enable row level security;
+
+drop policy if exists "watchlist_select_own" on public.watchlist;
+create policy "watchlist_select_own" on public.watchlist
+  for select using (auth.uid() = user_id);
+
+drop policy if exists "watchlist_insert_own" on public.watchlist;
+create policy "watchlist_insert_own" on public.watchlist
+  for insert with check (auth.uid() = user_id);
+
+drop policy if exists "watchlist_delete_own" on public.watchlist;
+create policy "watchlist_delete_own" on public.watchlist
+  for delete using (auth.uid() = user_id);
+
+-- Note : l'avatar ne demande aucune colonne. Le slug du héros choisi vit dans
+-- les métadonnées du compte (`auth.updateUser`), au même endroit que le
+-- pseudonyme d'affichage — donc aucune requête supplémentaire pour l'afficher.
+
 -- ── Création du profil à l'inscription ────────────────────────────────
 -- Le pseudonyme arrive dans les métadonnées du signUp. Si le trigger échoue
 -- (pseudo déjà pris, format invalide), toute la transaction est annulée :

@@ -12,9 +12,9 @@ import {
   subscribe,
   toggle,
   type WatchedMap,
-} from "@/lib/watchlist";
+} from "@/lib/watched";
 
-export interface WatchlistApi {
+export interface WatchedApi {
   watched: WatchedMap;
   /** Faux pendant le rendu serveur et tant que la liste du compte n'est pas chargée. */
   ready: boolean;
@@ -27,7 +27,7 @@ export interface WatchlistApi {
   countIn: (ids: readonly string[]) => number;
 }
 
-export function useWatchlist(): WatchlistApi {
+export function useWatched(): WatchedApi {
   const watched = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const ready = useSyncExternalStore(subscribe, getReady, getServerReady);
   const error = useSyncExternalStore(subscribe, getError, () => null);
@@ -47,7 +47,7 @@ export function useWatchlist(): WatchlistApi {
   );
   const resetAll = useCallback(() => void reset(), []);
 
-  return useMemo(
+  return useMemo<WatchedApi>(
     () => ({
       watched,
       ready,

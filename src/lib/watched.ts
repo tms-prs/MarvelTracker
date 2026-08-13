@@ -4,6 +4,9 @@
  * Suivi « vu / pas vu », stocké dans la table `public.watched` du projet
  * Supabase et rattaché au compte connecté.
  *
+ * À ne pas confondre avec `src/lib/watchlist.ts`, qui est le « à regarder plus
+ * tard » de la page Profil. Ici on répond à « l'ai-je déjà vu ? ».
+ *
  * L'interface publique est celle d'un store externe minimal consommé par
  * `useSyncExternalStore` (voir `src/hooks/use-watchlist.ts`), ce qui garde les
  * cases à cocher synchronisées entre la liste, les fiches héros et la barre de

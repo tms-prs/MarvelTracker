@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuth } from "@/components/auth-provider";
-import { useWatchlist } from "@/hooks/use-watchlist";
+import { useWatched } from "@/hooks/use-watched";
 
 interface WatchToggleProps {
   id: string;
@@ -23,7 +23,7 @@ interface WatchToggleProps {
  * visiteur non connecté voit toujours toutes les cases décochées.
  */
 export function WatchToggle({ id, title, variant = "button", disabled }: WatchToggleProps) {
-  const { isWatched, toggle, ready } = useWatchlist();
+  const { isWatched, toggle, ready } = useWatched();
   const { account, openAuth } = useAuth();
 
   const signedIn = Boolean(account);

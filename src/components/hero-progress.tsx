@@ -2,11 +2,11 @@
 
 import { useAuth } from "@/components/auth-provider";
 import { Btn, Kicker, Meter } from "@/components/ui";
-import { useWatchlist } from "@/hooks/use-watchlist";
+import { useWatched } from "@/hooks/use-watched";
 
 /** Compteur « œuvres de ce héros déjà vues », dans la palette de sa fiche. */
 export function HeroProgress({ ids, name }: { ids: readonly string[]; name: string }) {
-  const { countIn, markMany, ready } = useWatchlist();
+  const { countIn, markMany, ready } = useWatched();
   const { account, openAuth } = useAuth();
 
   const signedIn = Boolean(account);
