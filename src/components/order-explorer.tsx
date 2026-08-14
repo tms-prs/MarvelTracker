@@ -4,14 +4,17 @@ import { useMemo, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { Poster } from "@/components/poster";
 import { WatchToggle } from "@/components/watch-toggle";
-import { Btn, Meter, SearchField, Seg, Tag } from "@/components/ui";
+import { Btn, Meter, SearchField, Seg, SelectField, Tag } from "@/components/ui";
+import { WorkTrigger } from "@/components/work-dialog";
 import { useWatched } from "@/hooks/use-watched";
 import { PHASES, SAGAS, WORKS } from "@/data/catalog";
-import { overview, runtimeLabel } from "@/lib/media";
-import type { Work } from "@/data/types";
+import { runtimeLabel } from "@/lib/media";
+import type { Phase, Work } from "@/data/types";
 
 type OrderMode = "release" | "chrono" | "essential";
 type SagaFilter = "all" | "infinity" | "multiverse";
+/** Numéro de phase sous forme de chaîne : c'est la valeur d'un `<option>`. */
+type PhaseFilter = "all" | `${Phase}`;
 type KindFilter = "all" | "film" | "serie";
 type ViewMode = "rail" | "list";
 
@@ -38,6 +41,12 @@ const KIND_LABEL: Record<Work["kind"], string> = {
   serie: "Série",
   special: "Spécial",
 };
+
+/** Options du menu des phases, construites une fois depuis le catalogue. */
+const PHASE_OPTIONS: { id: PhaseFilter; label: string }[] = [
+  { id: "all", label: "Toutes les phases" },
+  ...PHASES.map((phase) => ({ id: `${phase.id}` as PhaseFilter, label: phase.label })),
+];
 
 /** Largeur d'une cellule de la ligne — la « densité » du mockup. */
 const CELL_WIDTH = 210;
@@ -102,6 +111,7 @@ function ModeSwitch({
 export function OrderExplorer() {
   const [mode, setMode] = useState<OrderMode>("release");
   const [saga, setSaga] = useState<SagaFilter>("all");
+  const [phase, setPhase] = useState<PhaseFilter>("all");
   const [kind, setKind] = useState<KindFilter>("all");
   const [view, setView] = useState<ViewMode>("rail");
   const [hideWatched, setHideWatched] = useState(false);
@@ -121,13 +131,14 @@ export function OrderExplorer() {
       SAGAS.find((item) => item.id === id)?.phases ?? ([] as number[]);
     return ordered.filter((work) => {
       if (saga !== "all" && !phasesOf(saga).includes(work.phase)) return false;
+      if (phase !== "all" && work.phase !== Number(phase)) return false;
       if (kind === "film" && work.kind === "serie") return false;
       if (kind === "serie" && work.kind !== "serie") return false;
       if (hideWatched && ready && isWatched(work.id)) return false;
       if (needle && !work.title.toLowerCase().includes(needle)) return false;
       return true;
     });
-  }, [ordered, saga, kind, hideWatched, ready, isWatched, query]);
+  }, [ordered, saga, phase, kind, hideWatched, ready, isWatched, query]);
 
   const trackable = ordered.filter((work) => !work.upcoming).map((work) => work.id);
   const seen = ready ? countIn(trackable) : 0;
@@ -136,10 +147,15 @@ export function OrderExplorer() {
   // Le mode de tri n'est pas compté : il est déjà visible dans la barre, et
   // « Vue » ne filtre rien. Seuls les réglages cachés méritent la pastille.
   const activeFilters =
-    (saga !== "all" ? 1 : 0) + (kind !== "all" ? 1 : 0) + (hideWatched ? 1 : 0) + (query.trim() ? 1 : 0);
+    (saga !== "all" ? 1 : 0) +
+    (phase !== "all" ? 1 : 0) +
+    (kind !== "all" ? 1 : 0) +
+    (hideWatched ? 1 : 0) +
+    (query.trim() ? 1 : 0);
 
   const resetFilters = () => {
     setSaga("all");
+    setPhase("all");
     setKind("all");
     setHideWatched(false);
     setQuery("");
@@ -227,6 +243,10 @@ export function OrderExplorer() {
               value={saga}
               onChange={setSaga}
             />
+            {/* Six phases : un menu, pas six boutons. Se combine avec la saga —
+                choisir une phase hors de la saga retenue ne rend rien, ce que
+                le compteur de filtres actifs rend lisible. */}
+            <SelectField label="Phase" options={PHASE_OPTIONS} value={phase} onChange={setPhase} />
             <Seg
               label="Type"
               options={[
@@ -297,6 +317,7 @@ export function OrderExplorer() {
           <span className="inline-block size-3.5 border-2 border-ink" aria-hidden />
           Pas encore vu — cliquez un repère pour le cocher
         </span>
+        <span>{view === "rail" ? "Cliquez un titre" : "Cliquez une ligne"} pour ouvrir sa fiche</span>
         <span>
           {visible.length} titre{visible.length > 1 ? "s" : ""} affiché
           {visible.length > 1 ? "s" : ""} sur {WORKS.length}
@@ -369,9 +390,14 @@ function RailLabel({
         <Tag tone={work.kind === "film" ? "accent" : "neutral"}>{KIND_LABEL[work.kind]}</Tag>
         {work.essential && mode !== "essential" && <Tag tone="outline">Essentiel</Tag>}
       </div>
-      <div className="text-base font-extrabold leading-[1.12] tracking-[-0.015em]">
+      {/* Le titre ouvre la fiche de l'œuvre ; le repère sur le filet reste,
+          lui, réservé au marquage « vu ». */}
+      <WorkTrigger
+        work={work}
+        className="text-base font-extrabold leading-[1.12] tracking-[-0.015em] transition hover:text-accent"
+      >
         {work.title}
-      </div>
+      </WorkTrigger>
       <div className="kicker text-neutral-700">
         {position} · {work.year}
         {phase && ` · ${phase.label}`}
@@ -396,21 +422,28 @@ function RailLabel({
   );
 }
 
-/** Ligne de la vue « Liste » : affiche, métadonnées, note chronologique, synopsis. */
+/**
+ * Ligne de la vue « Liste » : affiche, métadonnées, note chronologique.
+ *
+ * La ligne entière ouvre la fiche de l'œuvre — c'est elle qui porte
+ * désormais le synopsis, la distribution et la date exacte, ce qui a permis
+ * de retirer d'ici le dépliant « Synopsis » et son doublon de texte.
+ */
 function WorkRow({ work, position, mode }: { work: Work; position: number; mode: OrderMode }) {
-  const [open, setOpen] = useState(false);
   const { isWatched, ready } = useWatched();
   const watched = ready && isWatched(work.id);
-  const synopsis = overview(work.id);
   const phase = PHASES.find((item) => item.id === work.phase);
   const duration = work.kind === "serie" ? `${work.episodes ?? "?"} épisodes` : runtimeLabel(work.id);
 
   return (
     <li
-      className={`group flex gap-5 border-b border-divider px-5 py-5 transition sm:px-10 ${
+      className={`group relative flex gap-5 border-b border-divider px-5 py-5 transition sm:px-10 ${
         watched ? "bg-accent-100" : "hover:bg-ink/4"
       }`}
     >
+      {/* Calque de clic sur toute la ligne, posé sous la case « vu » seule. */}
+      <WorkTrigger work={work} className="absolute inset-0 z-10" />
+
       <span className="w-8 shrink-0 pt-1 text-right text-sm font-extrabold text-neutral-600 tabular-nums">
         {position}
       </span>
@@ -426,7 +459,9 @@ function WorkRow({ work, position, mode }: { work: Work; position: number; mode:
           <h3 className="text-lg font-extrabold leading-[1.12] tracking-[-0.015em]">
             {work.title}
           </h3>
-          <WatchToggle id={work.id} title={work.title} disabled={work.upcoming} />
+          <span className="relative z-20">
+            <WatchToggle id={work.id} title={work.title} disabled={work.upcoming} />
+          </span>
         </div>
 
         <p className="kicker flex flex-wrap items-center gap-x-2 gap-y-1 text-neutral-700">
@@ -458,24 +493,6 @@ function WorkRow({ work, position, mode }: { work: Work; position: number; mode:
           <p className="border-l-2 border-accent pl-3 text-[13px] leading-relaxed text-neutral-800">
             {work.chronoNote}
           </p>
-        )}
-
-        {synopsis && (
-          <>
-            <Btn
-              tone="ghost"
-              onClick={() => setOpen((value) => !value)}
-              aria-expanded={open}
-              className="self-start text-xs"
-            >
-              {open ? "Masquer le synopsis" : "Synopsis"}
-            </Btn>
-            {open && (
-              <p className="max-w-[70ch] text-sm leading-relaxed text-neutral-800 text-pretty">
-                {synopsis}
-              </p>
-            )}
-          </>
         )}
       </div>
     </li>

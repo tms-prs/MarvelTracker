@@ -29,6 +29,15 @@ export interface Work {
   essential?: boolean;
 }
 
+/** Un interprète de la distribution principale, tel que TMDB le rend. */
+export interface CastMember {
+  name: string;
+  /** Rôle tenu. Vide quand TMDB ne le renseigne pas. */
+  character: string;
+  /** Chemin TMDB brut du portrait, ou `null` : la fiche montre alors ses initiales. */
+  profilePath: string | null;
+}
+
 /** Données récupérées sur TMDB par `npm run data`. */
 export interface WorkMedia {
   tmdbId: number;
@@ -41,6 +50,9 @@ export interface WorkMedia {
 }
 
 export type MediaIndex = Record<string, WorkMedia>;
+
+/** Distributions par identifiant d'œuvre, dans src/data/cast.generated.json. */
+export type CastIndex = Record<string, CastMember[]>;
 
 export interface HeroTheme {
   /** Début du dégradé principal. */

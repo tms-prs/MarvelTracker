@@ -22,7 +22,7 @@ the session, so drop anything that stopped being true rather than appending a co
 npm run dev      # dev server, http://localhost:3000
 npm run build    # production build (also the only type-check gate — no separate tsc script)
 npm run lint     # eslint (flat config, next/core-web-vitals + next/typescript)
-npm run data     # regenerate src/data/media.generated.json from TMDB
+npm run data     # regenerate src/data/media.generated.json + cast.generated.json from TMDB
 ```
 
 No test runner is configured. `npm run build` is what catches type and prerender errors.
@@ -55,6 +55,8 @@ users through the MCU viewing order and tracks what they have watched. All *cont
 build-time; the only runtime service is Supabase, and only for accounts and the personal watch list.
 The look is the « Modernist » system described below — flat, editorial, light ground, one red accent —
 not a comic-book pastiche.
+
+Any poster or title opens the work sheet described below; it is the only overlay besides sign-in.
 
 Pages: `/` (masthead + modular grid), `/ordre` (the horizontal line, plus a detailed list view),
 `/heros` (filterable index), `/heros/[slug]` (per-character page in an inverted palette),
@@ -90,14 +92,23 @@ usually the whole feature.
 
 ### TMDB media is build-time, not runtime
 
-`npm run data` writes `src/data/media.generated.json`, which is committed and imported statically by
-`src/lib/media.ts`. It currently holds all 58 works (posters, backdrops, French synopses, runtimes,
-ratings) — rerun the script after adding a catalog entry, since a missing entry silently degrades to
-the fallback instead of erroring.
+`npm run data` writes **two** committed files: `src/data/media.generated.json` (imported statically by
+`src/lib/media.ts`) and `src/data/cast.generated.json` (imported only by `src/lib/cast.ts`). Together
+they hold all 58 works — posters, backdrops, French synopses, runtimes, ratings, and the top 8 billed
+cast. Rerun the script after adding a catalog entry, since a missing entry silently degrades to the
+fallback instead of erroring.
 
-The site must keep working when that file is `{}` — every consumer handles a missing entry (`Poster`
+The split is a bundle-size rule, not tidiness: `media.generated.json` (~38 kB) reaches every page
+because `Poster` reads it, while the cast (~65 kB) is only ever read by the work sheet, which is
+lazily imported. Import `@/lib/cast` from anywhere else and that 65 kB lands in every page's bundle.
+
+The site must keep working when either file is `{}` — every consumer handles a missing entry (`Poster`
 falls back to a flat neutral plate, `HeroCard` and the hero page fall back to the drawn emblem,
-synopses are hidden). Do not introduce runtime TMDB fetches.
+synopses and the cast strip are hidden). Do not introduce runtime TMDB fetches.
+
+A series has no usable global `credits` (the cast changes per episode), so `fetchCast` reads the
+season's credits when `Work.season` is set and the series' `aggregate_credits` otherwise — the latter
+puts the role in `roles[0].character`, not in `character`.
 
 A TV work with a `season` field resolves the series once and then overrides poster and overview from
 that season's endpoint, which is how Loki S1 and S2 get distinct artwork from one TMDB id.
@@ -195,6 +206,26 @@ would appear.
 must gate rendered counts and checked states on the hook's `ready` flag, otherwise server HTML and
 first client render disagree and React throws a hydration mismatch.
 
+### The work sheet — one dialog, four entry points
+
+Clicking a poster or a title opens `WorkSheet`: name, poster, release date, runtime (or episode
+count), TMDB rating, synopsis and billed cast. Entry points are the home poster grid (`WorkCard`), the
+`/profil` strips (`WorkStrip`), the title on the `/ordre` rail, and the whole row in the `/ordre` list
+view. Adding one means rendering a `WorkTrigger`, nothing else.
+
+- `WorkDialogProvider` (`work-dialog.tsx`) is mounted by the layout around `main` and holds the open
+  work. It renders nothing until a click, so pages stay static and there is no hydration risk.
+- The panel lives in a separate module (`work-sheet.tsx`) loaded with `next/dynamic`, because it drags
+  `cast.generated.json` with it. Never import `work-sheet` directly.
+- `WorkTrigger` with no children is a transparent `absolute inset-0` layer over a poster. That shape
+  exists because the poster already carries the watch (and watchlist) buttons: a wrapping button would
+  nest buttons. Those buttons must therefore sit at `z-20` above the trigger's `z-10`, and any
+  non-interactive badge over the poster needs `pointer-events-none` or it swallows the click.
+- The sheet carries **no watch toggle on purpose**: inside the red glass the accent is the system's
+  yellow, which would read as the watchlist bookmark. The toggle stays on the card behind it.
+- Because the sheet now shows the synopsis, the `/ordre` list row no longer has its own « Synopsis »
+  disclosure — the row itself opens the sheet. Do not add the disclosure back.
+
 ### Design system: « Modernist »
 
 The whole site implements the design system in `Marvel Universe Website Mockups/` (its `readme.md` is
@@ -213,6 +244,11 @@ The non-negotiables, all enforced in `src/app/globals.css`:
   The other exception is the Google « G » in `auth-dialog.tsx`, whose four brand colours may not be
   altered by their terms of use. It is a third-party mark, not a site colour — do not derive anything
   from it.
+- The work sheet is the site's **only translucent surface** (`@utility work-glass`), a red veil over
+  the film's own backdrop. It rethemes its subtree exactly like `hero-invert` — same trick, same
+  reason — with two traps: `--ground` stays an *opaque* dark red because it is the ink on accent fills
+  (`text-ground`), the translucency being painted by `background`; and `--accent` becomes the system's
+  yellow, since red on red is invisible. Do not open a third glass surface.
 - **Zero corner radius anywhere.** The `--radius-*` scale is 0 so a stray `rounded-md` is harmless,
   but never write one, and never use `rounded-full`.
 - Sections are separated by **2px** rules (`border-divider`), never by whitespace or hairlines.
@@ -224,6 +260,10 @@ The non-negotiables, all enforced in `src/app/globals.css`:
   `print-bw-hover` + `group-hover:filter-none` so colour returns on hover — the one deliberate
   departure from the mockup, which is grayscale throughout. The `/profil` avatar is the single
   photograph exempt from the filter, on the owner's instruction: it is an identity, not content.
+  The work sheet's poster and cast portraits are exempt too, on the same instruction — inside the
+  sheet they *are* the subject, not decor. Its backdrop stays `print-bw`: that one is decor, and it is
+  the only image the red veil actually tints (the sheet's other images sit above the veil, so
+  greyscaling them made them read as grey holes rather than duotone).
 
 Type comes from the display utilities (`masthead`, `display-1/2/3`, `stat-num`, `kicker`), not from
 hand-rolled `clamp()`. Their **caps sit below the mockup's on purpose**: the mockup was composed at
@@ -245,10 +285,12 @@ Motion comes from `animate-rise` (460ms) and `animate-wipe` (700ms), both on the
 `cubic-bezier(.16,1,.3,1)`.
 
 Shared primitives live in `src/components/ui.tsx` (`Kicker`, `SectionHead`, `Tag`, `Btn`/`BtnLink`,
-`Seg`, `SearchField`, `StatCell`, `Meter`, `Rule`) and `src/components/page-header.tsx`. None of them
+`Seg`, `SelectField`, `SearchField`, `StatCell`, `Meter`, `Rule`) and `src/components/page-header.tsx`. None of them
 use hooks, so they work in server and client components alike. Build with these rather than inventing
 a parallel set — but keep that constraint: `ModeSwitch` in `order-explorer.tsx` duplicates `Seg`'s
-markup precisely because its hover tooltip needs state, which `Seg` may not have.
+markup precisely because its hover tooltip needs state, which `Seg` may not have. Choose `Seg` up to
+three options and `SelectField` beyond (the six phases on `/ordre`): a fourth segment starts pushing
+the toolbar onto a second row.
 
 ### Layout: full-bleed by default
 
@@ -316,8 +358,9 @@ not reintroduce texture.
 Pages are server components, and all of them are statically generated — keep it that way. `"use
 client"` is limited to `auth-provider`, `auth-dialog`, `avatar-picker`, `profile-banner`, `profile`,
 `work-strip`, `site-header`, `footer-nav`, `profile-cta`, `order-explorer`, `watch-toggle`,
-`hero-progress`, `hero-index` and `hero-card` — session, watch state, filters, or the opening
-transition. Keep new work in server components unless it needs one of those.
+`hero-progress`, `hero-index`, `hero-card`, `work-dialog` and `work-sheet` — session, watch state,
+filters, the opening transition, or the work sheet. Keep new work in server components unless it needs
+one of those.
 
 `profil/page.tsx` builds `AVATAR_CHOICES` (slug, name, image URL) server-side for the same reason
 `heros/page.tsx` slims its list: a client component must never import `@/data/heroes`.

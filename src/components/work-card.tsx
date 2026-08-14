@@ -1,5 +1,6 @@
 import { Poster } from "@/components/poster";
 import { WatchToggle } from "@/components/watch-toggle";
+import { WorkTrigger } from "@/components/work-dialog";
 import { runtimeLabel } from "@/lib/media";
 import type { Work } from "@/data/types";
 
@@ -34,18 +35,23 @@ export function WorkCard({ work, index, priority }: WorkCardProps) {
           />
         </div>
 
+        {/* Calque transparent qui ouvre la fiche. Il couvre l'affiche entière
+            et reste sous la case « vu », qui garde donc la priorité au clic —
+            et qui ne peut pas être imbriquée dans ce bouton. */}
+        <WorkTrigger work={work} className="absolute inset-0 z-10" />
+
         {index !== undefined && (
-          <span className="absolute left-0 top-0 grid min-w-7 place-items-center bg-accent px-1.5 py-0.5 text-xs font-extrabold text-ground">
+          <span className="pointer-events-none absolute left-0 top-0 z-20 grid min-w-7 place-items-center bg-accent px-1.5 py-0.5 text-xs font-extrabold text-ground">
             {index}
           </span>
         )}
 
-        <span className="absolute right-1.5 top-1.5">
+        <span className="absolute right-1.5 top-1.5 z-20">
           <WatchToggle id={work.id} title={work.title} variant="icon" disabled={work.upcoming} />
         </span>
 
         {work.upcoming && (
-          <span className="kicker absolute inset-x-0 bottom-0 bg-ink px-2 py-1 text-ground">
+          <span className="kicker pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-ink px-2 py-1 text-ground">
             À venir
           </span>
         )}
@@ -53,7 +59,9 @@ export function WorkCard({ work, index, priority }: WorkCardProps) {
 
       <div>
         <h3 className="text-[15px] font-extrabold leading-[1.15] tracking-[-0.015em] text-balance">
-          {work.title}
+          <WorkTrigger work={work} className="transition hover:text-accent">
+            {work.title}
+          </WorkTrigger>
         </h3>
         <p className="kicker mt-1.5 flex flex-wrap items-center gap-x-2 text-neutral-700">
           <span>{work.year}</span>

@@ -265,6 +265,49 @@ h6 {
   color: var(--ink);
 }
 
+/* ── Fiche d'une œuvre : le seul « verre » du site ────────────────────
+   Même mécanique que hero-invert : on redéfinit les variables brutes, donc
+   Tag, Poster, Meter et les boutons suivent sans CSS de plus. Le fond est un
+   rouge translucide posé sur l'image du film, que `backdrop-filter` floute.
+
+   Deux points à ne pas « corriger » :
+   — --ground reste une couleur opaque, car il sert d'encre sur les aplats
+     d'accent (`text-ground`) ; le fond translucide est peint par `background`.
+   — l'accent devient le jaune du système, comme sur les fiches héros : un
+     rouge sur ce rouge ne se verrait pas, et cela n'ouvre aucune teinte de
+     plus. Aucun bouton « vu » ne vit ici, le jaune ne peut donc pas se
+     confondre avec le signet de la watchlist. */
+@utility work-glass {
+  --ground: #3d1006;
+  --surface: color-mix(in srgb, #fdf6f4 12%, transparent);
+  --ink: #fdf6f4;
+  --muted: color-mix(in srgb, #fdf6f4 62%, transparent);
+  --divider: color-mix(in srgb, #fdf6f4 32%, transparent);
+  --hairline: color-mix(in srgb, #fdf6f4 18%, transparent);
+  --accent: var(--hero-accent);
+  --accent-100: color-mix(in srgb, var(--hero-accent) 20%, transparent);
+  --accent-600: color-mix(in srgb, var(--hero-accent) 85%, #000000);
+  --accent-700: color-mix(in srgb, var(--hero-accent) 70%, #000000);
+  --accent-800: color-mix(in srgb, var(--hero-accent) 85%, #ffffff);
+  --neutral-100: color-mix(in srgb, #fdf6f4 6%, transparent);
+  --neutral-200: color-mix(in srgb, #fdf6f4 12%, transparent);
+  --neutral-300: color-mix(in srgb, #fdf6f4 20%, transparent);
+  --neutral-400: color-mix(in srgb, #fdf6f4 30%, transparent);
+  --neutral-500: color-mix(in srgb, #fdf6f4 45%, transparent);
+  --neutral-600: color-mix(in srgb, #fdf6f4 58%, transparent);
+  --neutral-700: color-mix(in srgb, #fdf6f4 72%, transparent);
+  --neutral-800: color-mix(in srgb, #fdf6f4 86%, transparent);
+  --neutral-900: #fdf6f4;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, #ec3013 62%, transparent),
+    color-mix(in srgb, #4d170e 80%, transparent)
+  );
+  color: var(--ink);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+  backdrop-filter: blur(14px) saturate(130%);
+}
+
 @keyframes rise-in {
   from {
     opacity: 0;

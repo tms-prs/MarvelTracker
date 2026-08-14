@@ -48,6 +48,10 @@ export function heroStillUrl(
   return backdropUrl(hero.signature, size);
 }
 
+export function voteAverage(workId: string): number | null {
+  return getMedia(workId)?.voteAverage ?? null;
+}
+
 export function overview(workId: string): string | null {
   const text = getMedia(workId)?.overview?.trim();
   return text ? text : null;

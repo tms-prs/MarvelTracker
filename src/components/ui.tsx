@@ -171,6 +171,56 @@ export function Seg<T extends string>({
   );
 }
 
+/**
+ * Menu déroulant du système : le même rectangle que `SearchField`, l'apparence
+ * native retirée et le chevron redessiné, sans quoi le navigateur impose son
+ * propre arrondi. Préféré à `Seg` dès qu'il y a plus de trois choix : six
+ * boutons de phase mangeraient toute la barre.
+ */
+export function SelectField<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  className,
+}: {
+  options: { id: T; label: string }[];
+  value: T;
+  onChange: (id: T) => void;
+  /** Étiquette en capitales posée devant le contrôle. */
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <label className={`flex items-center gap-2.5 ${className ?? ""}`}>
+      {label && <span className="kicker shrink-0 text-neutral-700">{label}</span>}
+      <span className="relative inline-flex">
+        <select
+          value={value}
+          onChange={(event) => onChange(event.target.value as T)}
+          className="min-h-9 w-full appearance-none border border-divider bg-surface py-1.5 pl-2.5 pr-8 text-[13px] outline-none transition hover:border-ink/45 focus-visible:border-accent focus-visible:outline-offset-0"
+        >
+          {options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <svg
+          viewBox="0 0 20 20"
+          className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.5}
+          aria-hidden
+        >
+          <path d="m4 7 6 6 6-6" />
+        </svg>
+      </span>
+    </label>
+  );
+}
+
 /** Champ de recherche du système : rectangle sur `surface`, caret accent. */
 export function SearchField({
   value,

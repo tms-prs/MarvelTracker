@@ -3,6 +3,7 @@
 import { Poster } from "@/components/poster";
 import { WatchToggle } from "@/components/watch-toggle";
 import { Kicker } from "@/components/ui";
+import { WorkTrigger } from "@/components/work-dialog";
 import { useWatchlist } from "@/hooks/use-watchlist";
 import type { Work } from "@/data/types";
 
@@ -59,7 +60,11 @@ function StripCard({ work, savable }: { work: Work; savable?: boolean }) {
           <Poster work={work} sizes="160px" />
         </div>
 
-        <span className="absolute right-1.5 top-1.5 flex flex-col gap-1.5">
+        {/* Ouvre la fiche : calque sous les deux boutons d'état, qui gardent
+            la priorité au clic. */}
+        <WorkTrigger work={work} className="absolute inset-0 z-10" />
+
+        <span className="absolute right-1.5 top-1.5 z-20 flex flex-col gap-1.5">
           <WatchToggle id={work.id} title={work.title} variant="icon" disabled={work.upcoming} />
           {savable && (
             <button
@@ -97,14 +102,16 @@ function StripCard({ work, savable }: { work: Work; savable?: boolean }) {
         </span>
 
         {work.upcoming && (
-          <span className="kicker absolute inset-x-0 bottom-0 bg-ink px-2 py-1 text-ground">
+          <span className="kicker pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-ink px-2 py-1 text-ground">
             À venir
           </span>
         )}
       </div>
 
       <h3 className="mt-2.5 text-[13px] font-extrabold leading-[1.2] tracking-[-0.01em]">
-        {work.title}
+        <WorkTrigger work={work} className="transition hover:text-accent">
+          {work.title}
+        </WorkTrigger>
       </h3>
       <p className="kicker mt-1 text-neutral-700">{work.year}</p>
     </li>
