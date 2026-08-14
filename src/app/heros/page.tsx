@@ -24,11 +24,9 @@ const INDEX_HEROES: IndexHero[] = HEROES.map((hero) => ({
 export default function HeroesPage() {
   return (
     <>
-      <PageHeader
-        overline={`${HEROES.length} personnages`}
-        title="Les super-héros"
-        lead="Classés par équipe et par univers. Chaque fiche ouvre la page du personnage — son histoire, ses pouvoirs, les films où il tient le premier rôle et ceux où il ne fait que passer — posée dans ses propres couleurs."
-      />
+      {/* Sans chapeau, sur instruction du propriétaire : la grille de héros
+          arrive plus haut, et les cartes se passent d'explication. */}
+      <PageHeader overline={`${HEROES.length} personnages`} title="Les super-héros" />
       <HeroIndex heroes={INDEX_HEROES} categories={HERO_CATEGORIES} />
     </>
   );
