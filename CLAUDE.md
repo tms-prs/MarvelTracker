@@ -58,7 +58,7 @@ not a comic-book pastiche.
 
 Any poster or title opens the work sheet described below; it is the only overlay besides sign-in.
 
-Pages: `/` (masthead + modular grid), `/ordre` (the horizontal line, plus a detailed list view),
+Pages: `/` (masthead + modular grid), `/ordre` (a single list view — the horizontal rail was removed on the owner's request, do not bring it back),
 `/heros` (filterable index), `/heros/[slug]` (per-character page in an inverted palette),
 `/profil` (avatar, editable pseudonym, four stats, three poster strips — the only private route).
 
@@ -206,12 +206,11 @@ would appear.
 must gate rendered counts and checked states on the hook's `ready` flag, otherwise server HTML and
 first client render disagree and React throws a hydration mismatch.
 
-### The work sheet — one dialog, four entry points
+### The work sheet — one dialog, three entry points
 
 Clicking a poster or a title opens `WorkSheet`: name, poster, release date, runtime (or episode
 count), TMDB rating, synopsis and billed cast. Entry points are the home poster grid (`WorkCard`), the
-`/profil` strips (`WorkStrip`), the title on the `/ordre` rail, and the whole row in the `/ordre` list
-view. Adding one means rendering a `WorkTrigger`, nothing else.
+`/profil` strips (`WorkStrip`), and the whole row in the `/ordre` list. Adding one means rendering a `WorkTrigger`, nothing else.
 
 - `WorkDialogProvider` (`work-dialog.tsx`) is mounted by the layout around `main` and holds the open
   work. It renders nothing until a click, so pages stay static and there is no hydration risk.

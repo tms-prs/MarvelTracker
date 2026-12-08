@@ -16,7 +16,6 @@ type SagaFilter = "all" | "infinity" | "multiverse";
 /** Numéro de phase sous forme de chaîne : c'est la valeur d'un `<option>`. */
 type PhaseFilter = "all" | `${Phase}`;
 type KindFilter = "all" | "film" | "serie";
-type ViewMode = "rail" | "list";
 
 const ORDER_MODES: { id: OrderMode; label: string; help: string }[] = [
   {
@@ -47,9 +46,6 @@ const PHASE_OPTIONS: { id: PhaseFilter; label: string }[] = [
   { id: "all", label: "Toutes les phases" },
   ...PHASES.map((phase) => ({ id: `${phase.id}` as PhaseFilter, label: phase.label })),
 ];
-
-/** Largeur d'une cellule de la ligne — la « densité » du mockup. */
-const CELL_WIDTH = 210;
 
 /**
  * Choix du parcours : le contrôle principal de la page, donc toujours visible.
@@ -113,7 +109,6 @@ export function OrderExplorer() {
   const [saga, setSaga] = useState<SagaFilter>("all");
   const [phase, setPhase] = useState<PhaseFilter>("all");
   const [kind, setKind] = useState<KindFilter>("all");
-  const [view, setView] = useState<ViewMode>("rail");
   const [hideWatched, setHideWatched] = useState(false);
   const [query, setQuery] = useState("");
   const [panelOpen, setPanelOpen] = useState(false);
@@ -144,8 +139,8 @@ export function OrderExplorer() {
   const seen = ready ? countIn(trackable) : 0;
   const percent = trackable.length ? Math.round((seen / trackable.length) * 100) : 0;
 
-  // Le mode de tri n'est pas compté : il est déjà visible dans la barre, et
-  // « Vue » ne filtre rien. Seuls les réglages cachés méritent la pastille.
+  // Le mode de tri n'est pas compté : il est déjà visible dans la barre.
+  // Seuls les réglages cachés méritent la pastille.
   const activeFilters =
     (saga !== "all" ? 1 : 0) +
     (phase !== "all" ? 1 : 0) +
@@ -174,24 +169,12 @@ export function OrderExplorer() {
     <div className="flex flex-col">
       {/* ── Barre d'outils : le choix principal, le reste est replié ──
           Collante sous la barre de navigation (`--header-h`) pour rester
-          atteignable en descendant toute la vue Liste. Pas avant
+          atteignable en descendant toute la liste. Pas avant
           `md` : sur un téléphone, panneau déplié, elle mangerait la moitié de
           l'écran au défilement. */}
       <div className="z-30 border-b-2 border-divider bg-ground md:sticky md:top-[var(--header-h)]">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3 sm:px-10">
           <ModeSwitch value={mode} onChange={setMode} />
-
-          {/* La bascule Ligne / Liste reste dans la barre : elle ne filtre rien,
-              c'est un changement d'affichage qu'on veut atteindre d'un clic. */}
-          <Seg
-            label="Vue"
-            options={[
-              { id: "rail" as ViewMode, label: "Ligne" },
-              { id: "list" as ViewMode, label: "Liste" },
-            ]}
-            value={view}
-            onChange={setView}
-          />
 
           <button
             type="button"
@@ -297,8 +280,6 @@ export function OrderExplorer() {
         <p className="px-5 py-16 text-sm text-neutral-700 sm:px-10">
           Aucun titre ne correspond à ces filtres. Tout est vu ? Bien joué.
         </p>
-      ) : view === "rail" ? (
-        <Rail works={visible} mode={mode} />
       ) : (
         <ol className="flex flex-col">
           {visible.map((work, index) => (
@@ -317,7 +298,7 @@ export function OrderExplorer() {
           <span className="inline-block size-3.5 border-2 border-ink" aria-hidden />
           Pas encore vu — cliquez un repère pour le cocher
         </span>
-        <span>{view === "rail" ? "Cliquez un titre" : "Cliquez une ligne"} pour ouvrir sa fiche</span>
+        <span>Cliquez une ligne pour ouvrir sa fiche</span>
         <span>
           {visible.length} titre{visible.length > 1 ? "s" : ""} affiché
           {visible.length > 1 ? "s" : ""} sur {WORKS.length}
@@ -328,102 +309,7 @@ export function OrderExplorer() {
 }
 
 /**
- * La ligne : une seule bande horizontale, lue de gauche à droite, les
- * titres alternant au-dessus et au-dessous du filet. Chaque cellule dessine
- * son propre segment de filet, donc aucune position absolue à recalculer.
- */
-function Rail({ works, mode }: { works: Work[]; mode: OrderMode }) {
-  return (
-    <div className="overflow-x-auto px-5 py-8 sm:px-10">
-      <div className="flex w-max min-w-full">
-        {works.map((work, index) => (
-          <div
-            key={work.id}
-            className="flex flex-none flex-col"
-            style={{ width: `${CELL_WIDTH}px` }}
-          >
-            <div className="flex h-[150px] flex-col items-start justify-end pr-6">
-              {index % 2 === 0 && <RailLabel work={work} mode={mode} position={index + 1} />}
-            </div>
-
-            <div className="relative flex h-10 items-center">
-              <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-ink" aria-hidden />
-              <span className="relative -translate-x-[2px]">
-                <WatchToggle
-                  id={work.id}
-                  title={work.title}
-                  variant="marker"
-                  disabled={work.upcoming}
-                />
-              </span>
-            </div>
-
-            <div className="flex h-[150px] flex-col items-start justify-start pr-6">
-              {index % 2 === 1 && (
-                <RailLabel work={work} mode={mode} position={index + 1} below />
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function RailLabel({
-  work,
-  mode,
-  position,
-  below,
-}: {
-  work: Work;
-  mode: OrderMode;
-  position: number;
-  below?: boolean;
-}) {
-  const phase = PHASES.find((item) => item.id === work.phase);
-  const connector = <span className="h-[22px] w-0.5 bg-divider" aria-hidden />;
-
-  const label = (
-    <>
-      <div className="flex items-center gap-2">
-        <Tag tone={work.kind === "film" ? "accent" : "neutral"}>{KIND_LABEL[work.kind]}</Tag>
-        {work.essential && mode !== "essential" && <Tag tone="outline">Essentiel</Tag>}
-      </div>
-      {/* Le titre ouvre la fiche de l'œuvre ; le repère sur le filet reste,
-          lui, réservé au marquage « vu ». */}
-      <WorkTrigger
-        work={work}
-        className="text-base font-extrabold leading-[1.12] tracking-[-0.015em] transition hover:text-accent"
-      >
-        {work.title}
-      </WorkTrigger>
-      <div className="kicker text-neutral-700">
-        {position} · {work.year}
-        {phase && ` · ${phase.label}`}
-      </div>
-    </>
-  );
-
-  return (
-    <div className="animate-rise flex flex-col items-start gap-2">
-      {below ? (
-        <>
-          {connector}
-          {label}
-        </>
-      ) : (
-        <>
-          {label}
-          {connector}
-        </>
-      )}
-    </div>
-  );
-}
-
-/**
- * Ligne de la vue « Liste » : affiche, métadonnées, note chronologique.
+ * Ligne de la liste : affiche, métadonnées, note chronologique.
  *
  * La ligne entière ouvre la fiche de l'œuvre — c'est elle qui porte
  * désormais le synopsis, la distribution et la date exacte, ce qui a permis

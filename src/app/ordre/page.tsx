@@ -14,7 +14,7 @@ export default function OrderPage() {
     <>
       {/* Sans chapeau : le décor pesait un tiers du premier écran. Ce que
           fait chaque mode est expliqué au survol, dans la barre d'outils. */}
-      <PageHeader overline={`La ligne · ${WORKS.length} titres`} title="Ordre de visionnage" />
+      <PageHeader overline={`${WORKS.length} titres`} title="Ordre de visionnage" />
       <OrderExplorer />
     </>
   );
