@@ -128,6 +128,15 @@ it if Disney publishes a precise list. Keys are not validated: a typo drops the 
 `why` lines spoiler-free (same rule as hero copy). Once Doomsday is out, retire the button and file
 rather than leaving a « before » guide for a film that has released.
 
+The same film drives a **countdown** (`src/components/countdown.tsx`): `CountdownCells` is the band on the
+home page under the opening block, `CountdownInline` the one-liner in the `/ordre` Doomsday strip. Both
+read `Work.releaseDate` of `DOOMSDAY_ID` and aim at local midnight of that day (the catalog date has no
+timezone). They render dashes until mounted — the current time does not exist at static generation, and
+rendering it would break hydration. The home band's « Que regarder avant ? » links to
+`/ordre?avant=doomsday`, which `OrderExplorer` reads in an effect on mount, **not** via `useSearchParams`:
+that would need a Suspense boundary and deopt `/ordre` from static. After release the cells switch to
+« est en salles » by themselves; delete the band then.
+
 ### Accounts
 
 Supabase Auth (e-mail + password, or Google) holds the accounts; `supabase/schema.sql` is the whole backend and
@@ -368,7 +377,7 @@ not reintroduce texture.
 Pages are server components, and all of them are statically generated — keep it that way. `"use
 client"` is limited to `auth-provider`, `auth-dialog`, `avatar-picker`, `profile-banner`, `profile`,
 `work-strip`, `site-header`, `footer-nav`, `profile-cta`, `order-explorer`, `watch-toggle`,
-`hero-progress`, `hero-index`, `hero-card`, `work-dialog` and `work-sheet` — session, watch state,
+`hero-progress`, `hero-index`, `hero-card`, `countdown`, `work-dialog` and `work-sheet` — session, watch state,
 filters, the opening transition, or the work sheet. Keep new work in server components unless it needs
 one of those.
 

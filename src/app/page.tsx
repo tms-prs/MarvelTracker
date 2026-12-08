@@ -1,15 +1,26 @@
 import Image from "next/image";
+import { CountdownCells } from "@/components/countdown";
 import { HeroCard } from "@/components/hero-card";
 import { ProfileCta } from "@/components/profile-cta";
 import { BtnLink, Kicker, SectionHead, StatCell, Tag } from "@/components/ui";
 import { WorkCard } from "@/components/work-card";
 import { PHASES, RELEASED_WORKS, SAGAS, WORKS, getWorks } from "@/data/catalog";
+import { DOOMSDAY_ID } from "@/data/doomsday";
 import { HEROES, getHero } from "@/data/heroes";
 import { backdropUrl } from "@/lib/media";
 
 const FILM_COUNT = RELEASED_WORKS.filter((work) => work.kind === "film").length;
 const SERIE_COUNT = RELEASED_WORKS.filter((work) => work.kind === "serie").length;
 const EPISODE_COUNT = RELEASED_WORKS.reduce((total, work) => total + (work.episodes ?? 0), 0);
+
+const DOOMSDAY = WORKS.find((work) => work.id === DOOMSDAY_ID);
+const DOOMSDAY_DATE = DOOMSDAY
+  ? new Date(`${DOOMSDAY.releaseDate}T12:00:00`).toLocaleDateString("fr-FR", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    })
+  : "";
 
 const SPOTLIGHT_HEROES = [
   "iron-man",
@@ -114,6 +125,24 @@ export default function HomePage() {
           )}
         </div>
       </section>
+
+      {/* ── Prochaine sortie : compte à rebours ──────────────────────
+          Juste sous l'ouverture : c'est l'événement du moment, et le bouton
+          mène à la liste « Avant Doomsday » de l'ordre de visionnage. */}
+      {DOOMSDAY && (
+        <section className="grid border-b-2 border-divider lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+          <div className="flex flex-col justify-between gap-5 border-b-2 border-divider px-5 py-7 sm:px-10 lg:border-b-0 lg:border-r-2">
+            <div>
+              <Kicker className="mb-3">Prochaine sortie · {DOOMSDAY_DATE}</Kicker>
+              <h2 className="display-3">{DOOMSDAY.title}</h2>
+            </div>
+            <div>
+              <BtnLink href="/ordre?avant=doomsday">Que regarder avant ?</BtnLink>
+            </div>
+          </div>
+          <CountdownCells releaseDate={DOOMSDAY.releaseDate} label={DOOMSDAY.title} />
+        </section>
+      )}
 
       {/* ── Chiffres clés ────────────────────────────────────────── */}
       <section className="grid grid-cols-2 border-b-2 border-divider sm:grid-cols-4">

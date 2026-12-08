@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { CountdownInline } from "@/components/countdown";
 import { useAuth } from "@/components/auth-provider";
 import { Poster } from "@/components/poster";
 import { WatchToggle } from "@/components/watch-toggle";
@@ -131,6 +132,15 @@ export function OrderExplorer() {
   const { isWatched, markMany, ready, countIn } = useWatched();
   const { account, openAuth } = useAuth();
 
+  // Lien « Que regarder avant ? » de l'accueil. Lu au montage plutôt que via
+  // `useSearchParams`, qui forcerait une frontière Suspense et le rendu dynamique
+  // de la page : elle doit rester statique.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("avant") === "doomsday") {
+      setDoomsday(true);
+    }
+  }, []);
+
   const ordered = useMemo(() => {
     // « Avant Doomsday » remplace le parcours essentiel : les deux répondent à
     // la même question (« que regarder ? ») et leur intersection n'aurait pas de sens.
@@ -256,8 +266,14 @@ export function OrderExplorer() {
             <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
               <p className="text-[13px] leading-relaxed">
                 <strong className="font-extrabold">Avengers: Doomsday</strong>
-                {DOOMSDAY_DATE && ` sort le ${DOOMSDAY_DATE}`}. Voici de quoi arriver préparé, dans
-                l&apos;ordre choisi ci-dessus.
+                {DOOMSDAY_DATE && ` sort le ${DOOMSDAY_DATE}`}
+                {DOOMSDAY_WORK && (
+                  <>
+                    {" "}
+                    — <CountdownInline releaseDate={DOOMSDAY_WORK.releaseDate} />
+                  </>
+                )}
+                . Voici de quoi arriver préparé, dans l&apos;ordre choisi ci-dessus.
               </p>
               <Seg
                 label="Niveau"
