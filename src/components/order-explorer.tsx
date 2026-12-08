@@ -8,6 +8,7 @@ import { Btn, Meter, SearchField, Seg, SelectField, Tag } from "@/components/ui"
 import { WorkTrigger } from "@/components/work-dialog";
 import { useWatched } from "@/hooks/use-watched";
 import { PHASES, SAGAS, WORKS } from "@/data/catalog";
+import { DOOMSDAY_ID, DOOMSDAY_PREP, OUTSIDE_CATALOG, type DoomsdayLevel } from "@/data/doomsday";
 import { runtimeLabel } from "@/lib/media";
 import type { Phase, Work } from "@/data/types";
 
@@ -16,6 +17,19 @@ type SagaFilter = "all" | "infinity" | "multiverse";
 /** Numéro de phase sous forme de chaîne : c'est la valeur d'un `<option>`. */
 type PhaseFilter = "all" | `${Phase}`;
 type KindFilter = "all" | "film" | "serie";
+
+const DOOMSDAY_WORK = WORKS.find((work) => work.id === DOOMSDAY_ID);
+const DOOMSDAY_DATE = DOOMSDAY_WORK
+  ? new Date(`${DOOMSDAY_WORK.releaseDate}T12:00:00`).toLocaleDateString("fr-FR", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    })
+  : "";
+const DOOMSDAY_LEVEL_COUNT = {
+  essential: Object.values(DOOMSDAY_PREP).filter((prep) => prep.level === "essential").length,
+  recommended: Object.values(DOOMSDAY_PREP).filter((prep) => prep.level === "recommended").length,
+};
 
 const ORDER_MODES: { id: OrderMode; label: string; help: string }[] = [
   {
@@ -112,13 +126,25 @@ export function OrderExplorer() {
   const [hideWatched, setHideWatched] = useState(false);
   const [query, setQuery] = useState("");
   const [panelOpen, setPanelOpen] = useState(false);
+  const [doomsday, setDoomsday] = useState(false);
+  const [doomsdayLevel, setDoomsdayLevel] = useState<DoomsdayLevel>("essential");
   const { isWatched, markMany, ready, countIn } = useWatched();
   const { account, openAuth } = useAuth();
 
   const ordered = useMemo(() => {
-    const base = mode === "essential" ? WORKS.filter((work) => work.essential) : WORKS;
+    // « Avant Doomsday » remplace le parcours essentiel : les deux répondent à
+    // la même question (« que regarder ? ») et leur intersection n'aurait pas de sens.
+    let base = WORKS;
+    if (doomsday) {
+      base = WORKS.filter((work) => {
+        const prep = DOOMSDAY_PREP[work.id];
+        return prep && (doomsdayLevel === "recommended" || prep.level === "essential");
+      });
+    } else if (mode === "essential") {
+      base = WORKS.filter((work) => work.essential);
+    }
     return [...base].sort((a, b) => (mode === "chrono" ? a.chrono - b.chrono : a.release - b.release));
-  }, [mode]);
+  }, [mode, doomsday, doomsdayLevel]);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -178,6 +204,17 @@ export function OrderExplorer() {
 
           <button
             type="button"
+            onClick={() => setDoomsday((on) => !on)}
+            aria-pressed={doomsday}
+            className={`inline-flex items-center gap-2 border px-3 py-[7px] text-[13px] transition ${
+              doomsday ? "border-accent bg-accent text-ground" : "border-accent text-accent hover:bg-accent-100"
+            }`}
+          >
+            Avant Doomsday
+          </button>
+
+          <button
+            type="button"
             onClick={() => setPanelOpen((open) => !open)}
             aria-expanded={panelOpen}
             className={`inline-flex items-center gap-2 border px-3 py-[7px] text-[13px] transition ${
@@ -213,6 +250,37 @@ export function OrderExplorer() {
             <span className="kicker w-9 shrink-0 text-right text-neutral-700">{percent} %</span>
           </div>
         </div>
+
+        {doomsday && (
+          <div className="animate-rise flex flex-col gap-3 border-t border-divider px-5 py-4 sm:px-10">
+            <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
+              <p className="text-[13px] leading-relaxed">
+                <strong className="font-extrabold">Avengers: Doomsday</strong>
+                {DOOMSDAY_DATE && ` sort le ${DOOMSDAY_DATE}`}. Voici de quoi arriver préparé, dans
+                l&apos;ordre choisi ci-dessus.
+              </p>
+              <Seg
+                label="Niveau"
+                options={[
+                  {
+                    id: "essential" as DoomsdayLevel,
+                    label: `Indispensable (${DOOMSDAY_LEVEL_COUNT.essential})`,
+                  },
+                  {
+                    id: "recommended" as DoomsdayLevel,
+                    label: `Avec le recommandé (${DOOMSDAY_LEVEL_COUNT.essential + DOOMSDAY_LEVEL_COUNT.recommended})`,
+                  },
+                ]}
+                value={doomsdayLevel}
+                onChange={setDoomsdayLevel}
+              />
+            </div>
+            <p className="text-xs leading-relaxed text-neutral-700">
+              Sélection d&apos;après le guide de 9to5Marvel, qui reprend le compte à rebours de
+              Disney+ (repère « Disney+ »). {OUTSIDE_CATALOG}
+            </p>
+          </div>
+        )}
 
         {panelOpen && (
           <div className="animate-rise flex flex-wrap items-center gap-x-7 gap-y-4 border-t border-divider px-5 py-4 sm:px-10">
@@ -283,7 +351,7 @@ export function OrderExplorer() {
       ) : (
         <ol className="flex flex-col">
           {visible.map((work, index) => (
-            <WorkRow key={work.id} work={work} position={index + 1} mode={mode} />
+            <WorkRow key={work.id} work={work} position={index + 1} mode={mode} showPrep={doomsday} />
           ))}
         </ol>
       )}
@@ -315,7 +383,18 @@ export function OrderExplorer() {
  * désormais le synopsis, la distribution et la date exacte, ce qui a permis
  * de retirer d'ici le dépliant « Synopsis » et son doublon de texte.
  */
-function WorkRow({ work, position, mode }: { work: Work; position: number; mode: OrderMode }) {
+function WorkRow({
+  work,
+  position,
+  mode,
+  showPrep,
+}: {
+  work: Work;
+  position: number;
+  mode: OrderMode;
+  showPrep: boolean;
+}) {
+  const prep = showPrep ? DOOMSDAY_PREP[work.id] : undefined;
   const { isWatched, ready } = useWatched();
   const watched = ready && isWatched(work.id);
   const phase = PHASES.find((item) => item.id === work.phase);
@@ -371,9 +450,17 @@ function WorkRow({ work, position, mode }: { work: Work; position: number; mode:
         </p>
 
         <div className="flex flex-wrap gap-2">
-          {work.essential && mode !== "essential" && <Tag tone="outline">Essentiel</Tag>}
+          {work.essential && mode !== "essential" && !prep && <Tag tone="outline">Essentiel</Tag>}
           {work.upcoming && <Tag tone="neutral">À venir</Tag>}
+          {prep && (
+            <Tag tone={prep.level === "essential" ? "accent" : "neutral"}>
+              {prep.level === "essential" ? "Indispensable" : "Recommandé"}
+            </Tag>
+          )}
+          {prep?.disney && <Tag tone="outline">Disney+</Tag>}
         </div>
+
+        {prep && <p className="text-[13px] leading-relaxed text-neutral-800">{prep.why}</p>}
 
         {mode === "chrono" && work.chronoNote && (
           <p className="border-l-2 border-accent pl-3 text-[13px] leading-relaxed text-neutral-800">

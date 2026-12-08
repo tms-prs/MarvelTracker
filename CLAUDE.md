@@ -117,6 +117,17 @@ that season's endpoint, which is how Loki S1 and S2 get distinct artwork from on
 in the script. It only matches lines whose trimmed form starts with `{ id:`. Keep every catalog entry
 as a single-line object literal or the script will skip it.
 
+### « Avant Doomsday » on `/ordre`
+
+`src/data/doomsday.ts` maps `Work.id` → `{ level, why, disney? }`; the « Avant Doomsday » toolbar button
+filters the list to those works and shows the `why` line and level tags on each row. It **replaces**
+the Essentiel mode while on (same question, intersecting them is meaningless) but still obeys
+Sortie/Chrono ordering and the filter panel, and the progress meter then counts that list. The
+`disney` flag comes from a secondary source (9to5Marvel's article), not from Disney+ itself — recheck
+it if Disney publishes a precise list. Keys are not validated: a typo drops the row silently. Keep the
+`why` lines spoiler-free (same rule as hero copy). Once Doomsday is out, retire the button and file
+rather than leaving a « before » guide for a film that has released.
+
 ### Accounts
 
 Supabase Auth (e-mail + password, or Google) holds the accounts; `supabase/schema.sql` is the whole backend and
